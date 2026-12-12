@@ -9,6 +9,7 @@
   "plugins": [
     {
       "name": "tstack",
+      "version": "0.2.0",
       "source": "./plugins/tstack",
       "description": "Tamir's skills: improved forks of upstream skills plus his own, for Claude Code, Cursor, and any Agent Skills harness."
     }
