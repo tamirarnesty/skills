@@ -1,6 +1,6 @@
 # Gather PR evidence
 
-Every claim about the PR rests on something read or run here. Evidence is cached keyed by `head_sha` in the `score-record`: reuse evidence only when its `head_sha` matches a recorded pass for that exact commit; never skip based on conversation state alone — with no such record, gather the evidence. `pr-walkthrough` still reuses evidence gathered for the same `head_sha`. Print the `head_sha` and the list of inputs read (tickets, diff and files, checks run) in the output.
+Every claim about the PR rests on something read or run here. Reuse previously gathered evidence only when that evidence is available and its recorded `head_sha` equals the current `head_sha`; never skip based on conversation state alone — otherwise gather the evidence. `pr-walkthrough` still reuses evidence gathered for the same `head_sha`. Print the `head_sha` and the list of inputs read (tickets, diff and files, checks run) in the output.
 
 Done when each item below is either complete or recorded as a **gap**. A gap is an inspection you attempted and could not complete, quoted with its error: an inaccessible link, a truncated diff, a command that failed. Work you skipped is unfinished, never a gap.
 
