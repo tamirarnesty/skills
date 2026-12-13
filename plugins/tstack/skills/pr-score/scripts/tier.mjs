@@ -4,7 +4,8 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const TIERS = ["T0", "T1", "T2", "T3"];
 const MAX_FILES = 3000;
@@ -504,11 +505,13 @@ export const normalizeInput = (input) => {
     baseSha,
     files,
     prCount,
-    truncated: booleanFlag(input.truncated ?? input.files_truncated, "truncated"),
-    diffBad: booleanFlag(
-      input.diff_truncated ?? input.truncated_diff ?? input.diff_unrenderable ?? input.unrenderable_diff,
-      "diff_truncated",
-    ),
+    truncated:
+      booleanFlag(input.truncated, "truncated") || booleanFlag(input.files_truncated, "files_truncated"),
+    diffBad:
+      booleanFlag(input.diff_truncated, "diff_truncated") ||
+      booleanFlag(input.truncated_diff, "truncated_diff") ||
+      booleanFlag(input.diff_unrenderable, "diff_unrenderable") ||
+      booleanFlag(input.unrenderable_diff, "unrenderable_diff"),
     cleanupRefactor: booleanFlag(input.cleanup_refactor, "cleanup_refactor"),
   };
 };
@@ -787,11 +790,11 @@ const main = async () => {
   process.stdout.write(stableStringify(computeTier(normalized, policy, policySha)));
 };
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (isMain) {
   main().catch((err) => {
     const message = err instanceof TierError ? err.message : (err?.message ?? String(err));
     process.stderr.write(`tier.mjs: error: ${message}\n`);
-    process.exitCode = err instanceof TierError ? 1 : 1;
+    process.exitCode = 1;
   });
 }

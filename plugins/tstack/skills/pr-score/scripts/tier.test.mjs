@@ -111,6 +111,28 @@ const cases = [
     tier: "T3",
   },
   {
+    name: "diff_unrenderable true wins over diff_truncated false",
+    input: {
+      policy: DOCS_POLICY,
+      files: [{ path: "docs/guide.md" }],
+      diff_truncated: false,
+      diff_unrenderable: true,
+    },
+    tier: "T3",
+    check: (out) => assert.ok(out.reasons.some((r) => r.includes("diff is truncated or unrenderable"))),
+  },
+  {
+    name: "files_truncated true wins over truncated false",
+    input: {
+      policy: DOCS_POLICY,
+      files: [{ path: "docs/guide.md" }],
+      truncated: false,
+      files_truncated: true,
+    },
+    tier: "T3",
+    check: (out) => assert.ok(out.reasons.some((r) => r.includes("file listing is truncated"))),
+  },
+  {
     name: "changed-file count mismatch is T3",
     input: { policy: DOCS_POLICY, files: [{ path: "docs/guide.md" }], pr_changed_files_count: 2 },
     tier: "T3",
