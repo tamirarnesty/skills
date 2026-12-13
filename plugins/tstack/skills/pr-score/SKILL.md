@@ -39,7 +39,7 @@ Acknowledged by the author: <risks the PR itself accepts, one line>
 
 ### Confidence score
 
-5 = ready to merge; 4 = merge after minor fixes or confirmations; 3 = fix issues first; 2 = significant rework needed; 1 = rethink the approach. Ticket gaps weigh with code correctness, material gaps lowering the score. Weight by stakes: security, auth, payments, and data integrity count more than internal scripts. A check that could have run but did not means step 1 is unfinished; go back and run it. Greptile stays record-only ([RECORD.md](RECORD.md) F31); it never moves this score.
+5 = ready to merge; 4 = merge after minor fixes or confirmations; 3 = fix issues first; 2 = significant rework needed; 1 = rethink the approach. Ticket gaps weigh with code correctness, material gaps lowering the score. Weight by stakes: security, auth, payments, and data integrity count more than internal scripts. A check that could have run but did not means step 1 is unfinished; go back and run it. Greptile stays record-only in [RECORD.md](RECORD.md); it never moves this score.
 
 ### Findings
 
@@ -73,4 +73,4 @@ The Gaps block lists every evidence gap. Omit it when there are none.
 
 ## 3. Emit the score record
 
-After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema — fields, Slice 1 values, canonical `inputs_hash` — with `head_sha`/`base_sha` from step 1 and `final.score` from step 2. Done when the block parses as JSON and its `inputs_hash` recomputes from the canonical inputs defined in RECORD.md.
+After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema with `head_sha` and `base_sha` from step 1 and `score` from step 2. Done when the block parses as JSON and its `inputs_hash` equals the digest produced by the [RECORD.md](RECORD.md) command.

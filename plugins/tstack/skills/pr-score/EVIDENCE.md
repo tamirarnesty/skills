@@ -6,7 +6,7 @@ Done when each item below is complete or recorded as a **gap**. Record a gap for
 
 1. Base and head revisions of the PR.
 2. PR description and any author or agent notes.
-3. Every linked ticket. Find linked tickets in the PR title, description, branch name, and commit messages; read each one through the tracker doc, with its acceptance criteria, linked parent epic, and comments. With no linked ticket, tell the user to run `/setup-tstack`.
+3. Every linked ticket. Find linked tickets in the PR title, description, branch name, and commit messages; read each one through the tracker doc, with its acceptance criteria, linked parent epic, and comments. When there is no tracker doc, tell the user to run `/setup-tstack`.
 4. The complete diff against the base. Confirm the number of files in the diff matches the PR's changed-file count; tools truncate large diffs.
 5. The surrounding code each change touches — callers, dependencies, data flow, and existing tests — from the first source holding the head commit, in this order:
    - the current working directory, when `git rev-parse HEAD` is the head SHA (a pr-dashboard launch runs in a worktree at head with dependencies installed);
