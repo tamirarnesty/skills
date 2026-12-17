@@ -11,6 +11,8 @@ Score the PR named in the arguments (`$ARGUMENTS` in Claude Code), or the curren
 
 Follow [EVIDENCE.md](EVIDENCE.md), and score only once its done bar is met. Place the EVIDENCE.md printout before the scorecard.
 
+Compute the risk tier with `scripts/tier.mjs` per [TIERS.md](TIERS.md). Record its `tier` output and `tier_policy_sha` for step 3. The engine reads `.factory/risk-tiers.yml` at the base SHA and reports `policy_sha: null` when the file is absent there. Stop and report the error when Node is unavailable or the engine exits non-zero. Never estimate the tier by hand.
+
 ## 2. Write the scorecard
 
 Use this exact shape. Write each `<details>` block as `<details><summary>Title</summary>`, a blank line, the markdown, then `</details>`. Leave CI status, approvals, and labels to the PR page.
@@ -39,7 +41,7 @@ Acknowledged by the author: <risks the PR itself accepts, one line>
 
 ### Confidence score
 
-5 = ready to merge; 4 = merge after minor fixes or confirmations; 3 = fix issues first; 2 = significant rework needed; 1 = rethink the approach. Ticket gaps weigh with code correctness, material gaps lowering the score. Weight by stakes: security, auth, payments, and data integrity count more than internal scripts. A check that could have run but did not means step 1 is unfinished; go back and run it. Greptile stays record-only in [RECORD.md](RECORD.md); it never moves this score.
+5 = ready to merge; 4 = merge after minor fixes or confirmations; 3 = fix issues first; 2 = significant rework needed; 1 = rethink the approach. Ticket gaps weigh with code correctness, material gaps lowering the score. Weight by stakes: security, auth, payments, and data integrity count more than internal scripts. A check that could have run but did not means step 1 is unfinished; go back and run it. Greptile stays record-only in [RECORD.md](RECORD.md); it never moves this score. The risk tier never moves this score either. It is a floor recorded in step 3, and a judge may raise it only under [TIERS.md](TIERS.md).
 
 ### Findings
 
@@ -73,4 +75,4 @@ The Gaps block lists every evidence gap. Omit it when there are none.
 
 ## 3. Emit the score record
 
-After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema with `head_sha` and `base_sha` from step 1 and `score` from step 2. Done when the block parses as JSON and its `inputs_hash` equals the digest produced by the [RECORD.md](RECORD.md) command.
+After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema with `head_sha` and `base_sha` from step 1, `score` from step 2, and `tier` and `tier_policy_sha` from the tier engine in step 1. Done when the block parses as JSON and its `inputs_hash` equals the digest produced by the [RECORD.md](RECORD.md) command.
