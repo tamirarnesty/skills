@@ -3,8 +3,9 @@ Export works for small notebooks but loads every note into memory and fails on e
 
 **Gaps:**
 - comment:1: never verified; add it to a claims/<id>.json 'from' list
+- correctness:1: never verified; add it to a claims/<id>.json 'from' list
 
-**Checked:** Standards · Spec · Simplicity · Claims · PR comments · Lint · Tests
+**Checked:** Standards · Spec · Simplicity · Correctness · Claims · PR comments · Lint · Tests
 **Not checked:** ticket NOTES-118 (no Jira connector in this session)
 
 ## Findings

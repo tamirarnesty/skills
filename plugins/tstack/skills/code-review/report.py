@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-AXES = ("standards", "spec", "simplicity")
+AXES = ("standards", "spec", "simplicity", "correctness")
 BULK_FILES = ("diff.patch", "log.txt")
 
 TAGS = {

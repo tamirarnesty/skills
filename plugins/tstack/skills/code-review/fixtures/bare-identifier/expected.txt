@@ -1,2 +1,3 @@
 Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
+- correctness:1: never verified; add it to a claims/<id>.json 'from' list
 - claims/2.json why: put code in backticks: cleanup.ts:185, scratchDirFor, SDKBackgroundTasksChangedMessage, forget(), cleanup.ts, sessions.forget, --force

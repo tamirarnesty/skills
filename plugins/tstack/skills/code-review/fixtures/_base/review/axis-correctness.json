@@ -1,0 +1,12 @@
+{
+  "status": "ran",
+  "claims": [
+    {
+      "title": "Empty notebook export raises IndexError",
+      "tag": "Bug",
+      "file": "api/export.py",
+      "line": 44,
+      "body": "An empty notebook makes rows[0] raise IndexError, returning 500."
+    }
+  ]
+}

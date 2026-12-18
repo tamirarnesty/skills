@@ -1,16 +1,17 @@
 ---
 name: code-review
-description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity in isolated parallel sub-agents, verify every claim, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
+description: "Review a PR, branch, or local diff for Standards, Spec, Simplicity, and Correctness in isolated parallel sub-agents, verify every claim, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
 metadata:
   upstream: "mattpocock/skills@665a2d0 skills/engineering/code-review"
-  changes: "Adds the Simplicity axis, the context system, claim verification, and PR review; report.py validates the review folder and renders a fixed report."
+  changes: "Adds the Simplicity and Correctness axes, the context system, claim verification, and PR review; report.py validates the review folder and renders a fixed report."
 ---
 
-Review the diff between the PR's head and a **fixed point** on three axes, each against its brief:
+Review the diff between the PR's head and a **fixed point** on four axes, each against its brief:
 
 - **Standards** ([`brief-standards.md`](brief-standards.md)): the repo's documented standards and the user's recorded preferences.
 - **Spec** ([`brief-spec.md`](brief-spec.md)): what the ticket asked.
 - **Simplicity** ([`brief-simplicity.md`](brief-simplicity.md)): the least code in the most familiar shape.
+- **Correctness** ([`brief-correctness.md`](brief-correctness.md)): inputs or states where the code does the wrong thing.
 
 Then verify every claim, from the axes and from comments already on the PR. Each step writes files into a review folder, and [`report.py`](report.py) renders the report from them.
 
@@ -47,9 +48,9 @@ Read the diff and log from these files, not from a fresh `git diff`. Write `$dir
 
 Record a source you could not reach in `$dir/checks.json` as `{"name", "status": "blocked", "attempt", "error"}`.
 
-## 3. Review the three axes
+## 3. Review the four axes
 
-Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), all three in one batch in the foreground, whatever the diff size. Start each with a fresh context window, not a fork of this conversation. Each sees only the diff, its own sources, and its own brief, so no axis judges through another's findings. Give each the head SHA, the paths of `diff.patch` and `log.txt`, its sources, and its brief's absolute path.
+Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), all four in one batch in the foreground, whatever the diff size. Start each with a fresh context window, not a fork of this conversation. Each sees only the diff, its own sources, and its own brief, so no axis judges through another's findings. Give each the head SHA, the paths of `diff.patch` and `log.txt`, its sources, and its brief's absolute path.
 
 Each axis writes its claims to `$dir/axis-<name>.json` as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}`.
 

@@ -1,7 +1,7 @@
 **Needs a redesign.** `example/notes-api` #42 · `a1b2c3d`...`d4e5f6a`
 Export works for small notebooks but loads every note into memory and fails on empty ones.
 
-**Checked:** Standards · Spec · Simplicity · Claims · PR comments · Lint · Tests
+**Checked:** Standards · Spec · Simplicity · Correctness · Claims · PR comments · Lint · Tests
 **Not checked:** ticket NOTES-118 (no Jira connector in this session)
 
 ## Findings
@@ -12,7 +12,7 @@ Export works for small notebooks but loads every note into memory and fails on e
    - **Belongs in:** this PR
    - **Fix:** redesign, see Next steps 1.
 
-2. **Empty notebook export returns 500** · Bug · raised by `sam-reviewer` ([`api/export.py:44`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L44))
+2. **Empty notebook export returns 500** · Bug · Correctness axis, raised by `sam-reviewer` ([`api/export.py:44`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L44))
    `rows[0].keys()` raises `IndexError` when a notebook has no notes.
    - **Reach:** reachable, any new notebook
    - **Belongs in:** this PR
