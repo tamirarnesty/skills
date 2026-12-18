@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Render the code-review report from a review folder, or list what is still missing.
 
-Usage: python3 report.py <review-folder>   (run from the repo under review)
+Usage: python3 report.py [--incomplete] <review-folder>   (run from the repo under review)
        python3 report.py --selftest
 """
 from __future__ import annotations
 
+import functools
 import json
 import re
 import shutil
@@ -15,9 +16,7 @@ import tempfile
 from pathlib import Path
 
 AXES = ("standards", "spec", "simplicity")
-MAX_FAILED_RUNS = 2
-ATTEMPTS_FILE = ".report-attempts"
-BULK_FILES = ("diff.patch", "log.txt", ATTEMPTS_FILE)
+BULK_FILES = ("diff.patch", "log.txt")
 
 TAGS = {
     "Missing", "Wrong", "Untrue", "Unasked",
@@ -237,12 +236,10 @@ class Review:
         path, line = item.get("file"), item.get("line")
         if not (path and isinstance(line, int) and item.get("note")):
             return "needs file, line, and note, or an https url and note"
-        shown = subprocess.run(
-            ["git", "show", f"{self.target.get('head')}:{path}"], capture_output=True, text=True
-        )
-        if shown.returncode != 0:
+        lines = _line_count(self.target.get("head"), path)
+        if lines is None:
             return f"{path} does not exist at head"
-        if not 1 <= line <= len(shown.stdout.splitlines()):
+        if not 1 <= line <= lines:
             return f"{path}:{line} is past the end of the file at head"
         return None
 
@@ -268,6 +265,12 @@ class Review:
         if self.target.get("pushed") and repo:
             return f"[{label}](https://github.com/{repo}/blob/{head}/{path}#L{line})"
         return label
+
+
+@functools.cache
+def _line_count(head: str, path: str) -> int | None:
+    shown = subprocess.run(["git", "show", f"{head}:{path}"], capture_output=True, text=True)
+    return len(shown.stdout.splitlines()) if shown.returncode == 0 else None
 
 
 def _without_code(text: str) -> str:
@@ -407,17 +410,13 @@ def _join(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def run(folder: Path) -> int:
+def run(folder: Path, incomplete: bool) -> int:
     review = Review(folder)
-    attempts_path = folder / ATTEMPTS_FILE
-    if review.gaps:
-        failed = int(attempts_path.read_text()) + 1 if attempts_path.exists() else 1
-        attempts_path.write_text(str(failed))
-        if failed <= MAX_FAILED_RUNS:
-            print(f"Not ready (attempt {failed} of {MAX_FAILED_RUNS}). Fix each gap, then rerun:")
-            for gap in review.gaps:
-                print(f"- {gap}")
-            return 1
+    if review.gaps and not incomplete:
+        print("Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:")
+        for gap in review.gaps:
+            print(f"- {gap}")
+        return 1
     report = render(review, incomplete=bool(review.gaps))
     sys.stdout.write(report)
     (folder / "report.md").write_text(report)
@@ -432,14 +431,17 @@ def run(folder: Path) -> int:
 def selftest() -> int:
     fixtures = Path(__file__).parent / "fixtures"
     failures = []
-    for case in sorted(p for p in fixtures.iterdir() if p.is_dir() and p.name != "_base"):
-        with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp)
-            shutil.copytree(fixtures / "_base" / "tree", repo, dirs_exist_ok=True)
-            git = lambda *args: subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
-            git("init", "-q")
-            git("add", "-A")
-            git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "head")
+    with tempfile.TemporaryDirectory() as tmp:
+        base_repo = Path(tmp) / "base"
+        shutil.copytree(fixtures / "_base" / "tree", base_repo)
+        git = lambda *args: subprocess.run(["git", "-C", str(base_repo), *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "head")
+        git("tag", json.loads((fixtures / "_base" / "review" / "target.json").read_text())["head"])
+        for case in sorted(p for p in fixtures.iterdir() if p.is_dir() and p.name != "_base"):
+            repo = Path(tmp) / case.name
+            shutil.copytree(base_repo, repo)
             folder = repo / ".review"
             shutil.copytree(fixtures / "_base" / "review", folder)
             if (case / "review").exists():
@@ -449,8 +451,8 @@ def selftest() -> int:
             (folder / "diff.patch").write_text("diff\n")
             earlier = repo / ".code-review-old"
             earlier.mkdir()
-            git("tag", json.loads((folder / "target.json").read_text())["head"])
-            result = subprocess.run([sys.executable, __file__, str(folder)], cwd=tmp, capture_output=True, text=True)
+            flags = ["--incomplete"] if (case / "incomplete").exists() else []
+            result = subprocess.run([sys.executable, __file__, *flags, str(folder)], cwd=repo, capture_output=True, text=True)
             if result.returncode == 0 and ((folder / "diff.patch").exists() or not (folder / "report.md").exists()):
                 failures.append(f"{case.name}: after rendering, expected report.md kept and diff.patch removed")
             if result.returncode == 0 and earlier.exists():
@@ -467,6 +469,9 @@ def selftest() -> int:
 if __name__ == "__main__":
     if sys.argv[1:] == ["--selftest"]:
         sys.exit(selftest())
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    incomplete = "--incomplete" in args
+    folders = [a for a in args if a != "--incomplete"]
+    if len(folders) != 1:
         sys.exit(__doc__)
-    sys.exit(run(Path(sys.argv[1])))
+    sys.exit(run(Path(folders[0]), incomplete))

@@ -1,2 +1,2 @@
-Not ready (attempt 1 of 2). Fix each gap, then rerun:
+Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
 - claims/5.json: a smaller fix that changes nothing is disproved, not smaller
