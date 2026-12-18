@@ -236,7 +236,7 @@ class Review:
         path, line = item.get("file"), item.get("line")
         if not (path and isinstance(line, int) and item.get("note")):
             return "needs file, line, and note, or an https url and note"
-        lines = _line_count(self.target.get("head"), path)
+        lines = _line_count(None if self.target.get("worktree") else self.target.get("head"), path)
         if lines is None:
             return f"{path} does not exist at head"
         if not 1 <= line <= lines:
@@ -268,7 +268,10 @@ class Review:
 
 
 @functools.cache
-def _line_count(head: str, path: str) -> int | None:
+def _line_count(head: str | None, path: str) -> int | None:
+    if head is None:
+        file = Path(path)
+        return len(file.read_text().splitlines()) if file.is_file() else None
     shown = subprocess.run(["git", "show", f"{head}:{path}"], capture_output=True, text=True)
     return len(shown.stdout.splitlines()) if shown.returncode == 0 else None
 
@@ -296,7 +299,8 @@ def render(review: Review, incomplete: bool) -> str:
     target = review.target
     pr = f" #{target['pr']}" if target.get("pr") else ""
     repo = f"`{target['repo']}`{pr} · " if target.get("repo") else ""
-    out = [f"**{VERDICTS[verdict]}.** {repo}`{target.get('base')}`...`{target.get('head')}`"]
+    head = "working tree" if target.get("worktree") else f"`{target.get('head')}`"
+    out = [f"**{VERDICTS[verdict]}.** {repo}`{target.get('base')}`...{head}"]
     if review.summary:
         out.append(review.summary)
     if incomplete:
@@ -442,6 +446,8 @@ def selftest() -> int:
         for case in sorted(p for p in fixtures.iterdir() if p.is_dir() and p.name != "_base"):
             repo = Path(tmp) / case.name
             shutil.copytree(base_repo, repo)
+            if (case / "tree").exists():
+                shutil.copytree(case / "tree", repo, dirs_exist_ok=True)
             folder = repo / ".review"
             shutil.copytree(fixtures / "_base" / "review", folder)
             if (case / "review").exists():

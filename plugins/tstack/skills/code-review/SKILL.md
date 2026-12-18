@@ -2,8 +2,8 @@
 name: code-review
 description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity in isolated parallel sub-agents, verify every claim, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
 metadata:
-  upstream: "mattpocock/skills@a496f55 skills/engineering/code-review"
-  changes: "Adds the Simplicity axis, the context system, and claim verification; report.py validates the review folder and renders a fixed report."
+  upstream: "mattpocock/skills@665a2d0 skills/engineering/code-review"
+  changes: "Adds the Simplicity axis, the context system, claim verification, and PR review; report.py validates the review folder and renders a fixed report."
 ---
 
 Review the diff between the PR's head and a **fixed point** on three axes, each against its brief:
@@ -18,16 +18,19 @@ Then verify every claim, from the axes and from comments already on the PR. Each
 
 The fixed point is what the user named: a SHA, branch, tag, or `HEAD~5`. For a PR, it is the PR's base (`gh pr view <pr> --json baseRefName,headRefName`), which in a stack is the parent PR's head. Run `git fetch`. With neither a fixed point nor a PR, ask the user for one.
 
-Read files at head with `git show <head>:<path>`. Create the review folder:
+Create the review folder:
 
 ```sh
 dir=".code-review-$(git rev-parse --short <fixed-point>)-$(git rev-parse --short <head>)-$(date +%s)"
 mkdir -p "$dir" && printf '*\n' > "$dir/.gitignore"
-git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 ```
 
-Read the diff and log from these files, not from a fresh `git diff`. Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short sha>", "head": "<short sha>", "pushed": <bool>}`.
+For a PR, the head is the PR's head commit: write `git diff <fixed-point>...<head>` to `$dir/diff.patch` and read files with `git show <head>:<path>`. For local changes, the head is `HEAD` plus uncommitted work: write `git diff --merge-base <fixed-point>` to `$dir/diff.patch`, append each untracked file from `git ls-files --others --exclude-standard`, and read files from disk.
+
+Stop here if `git rev-parse <fixed-point>` fails or `diff.patch` is empty, before any sub-agent starts.
+
+Read the diff and log from these files, not from a fresh `git diff`. Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short sha>", "head": "<short sha>", "pushed": <bool>, "worktree": <true for local changes>}`.
 
 ## 2. Gather the sources
 
@@ -46,13 +49,13 @@ Record a source you could not reach in `$dir/checks.json` as `{"name", "status":
 
 ## 3. Review the three axes
 
-Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), all three in one batch, whatever the diff size. Each sees only the diff, its own sources, and its own brief, so no axis judges through another's findings. Give each the head SHA, the paths of `diff.patch` and `log.txt`, its sources, and its brief's absolute path.
+Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), all three in one batch in the foreground, whatever the diff size. Start each with a fresh context window, not a fork of this conversation. Each sees only the diff, its own sources, and its own brief, so no axis judges through another's findings. Give each the head SHA, the paths of `diff.patch` and `log.txt`, its sources, and its brief's absolute path.
 
 Each axis writes its claims to `$dir/axis-<name>.json` as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}`.
 
 ## 4. Verify every claim and run the checks
 
-Every axis claim (`standards:1` is the first in `axis-standards.json`) and every PR comment (`comment:1`) is a claim. Merge claims that share a root cause. Verify them in one fresh sub-agent that gets the claims, the paths, and the head SHA, not the axes' reasoning, so the check is independent of whoever raised each claim. For each claim it reads the code at head, the neighbouring PRs, and any upstream source it depends on, then writes `$dir/claims/<n>.json`, numbered in fix order:
+Every axis claim (`standards:1` is the first in `axis-standards.json`) and every PR comment (`comment:1`) is a claim. Merge claims that share a root cause. Verify them in one foreground sub-agent, started fresh, that gets the claims, the paths, and the head SHA, not the axes' reasoning, so the check is independent of whoever raised each claim. For each claim it reads the code at head, the neighbouring PRs, and any upstream source it depends on, then writes `$dir/claims/<n>.json`, numbered in fix order:
 
 - `from`: the references it covers, such as `["spec:1", "comment:2"]`.
 - `title`, `file`, `line`, `tag` (from `TAGS` in `report.py`), `evidence` (`[{"file", "line", "note"}]` at head, or `{"url", "note"}`), and `detail`: the full reasoning, which the report never shows.

@@ -1,0 +1,34 @@
+**Needs a redesign.** `example/notes-api` · `a1b2c3d`...working tree
+Export works for small notebooks but loads every note into memory and fails on empty ones.
+
+**Checked:** Standards · Spec · Simplicity · Claims · Lint · Tests
+**Not checked:** ticket NOTES-118 (no Jira connector in this session)
+
+## Findings
+
+1. **Export loads the whole notebook into memory** · Wrong · Spec axis (`api/export.py:31`)
+   `export_notebook` builds `list(notes.all())` before writing, so large notebooks exhaust memory.
+   - **Reach:** reachable, `GET /notebooks/{id}/export` on a large notebook
+   - **Belongs in:** this PR
+   - **Fix:** redesign, see Next steps 1.
+
+## Smaller fixes
+
+- **required** · `api/export.py:58` · Standard: return `404` for an unknown notebook.
+- **should** · `api/export.py:12` · Speculative Generality: drop the unused `fmt` parameter.
+- **nit** · `docs/API.md:9` · Comment: delete the line restating the route.
+- **optional** · `models/notes.py:20` · Mysterious Name: rename `all()` to `all_including_archived()`.
+
+## Disproved
+
+- "Export skips archived notes" (Spec axis) (`models/notes.py:20`)
+
+## Next steps
+
+1. **Redesign: Export loads the whole notebook into memory** (Finding 1). Stream rows with a generator over `notes.iter_batches(500)`. Rejected: a background job that emails the file.
+2. **Fix directly:** the 4 smaller fixes.
+3. **Re-review** `api/export.py` after the redesign.
+
+**Principles applied:** Fix Root Causes (header built from the model) · Laziness Protocol (streaming over a job queue).
+
+Want me to draft the redesign in Next steps 1 for your approval?
