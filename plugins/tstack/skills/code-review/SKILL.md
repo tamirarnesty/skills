@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity, verify every claim, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
+description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity in isolated parallel sub-agents, verify every claim, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
 metadata:
   upstream: "mattpocock/skills@a496f55 skills/engineering/code-review"
   changes: "Adds the Simplicity axis, the context system, and claim verification; report.py validates the review folder and renders a fixed report."
@@ -12,7 +12,7 @@ Review the diff between the PR's head and a **fixed point** on three axes, each 
 - **Spec** ([`brief-spec.md`](brief-spec.md)): what the ticket asked.
 - **Simplicity** ([`brief-simplicity.md`](brief-simplicity.md)): the least code in the most familiar shape.
 
-Then verify every claim, from the axes and from comments already on the PR. Each step writes files into a review folder, and [`report.py`](report.py) renders the report from them. Use sub-agents (`Agent` in Claude Code, `Task` in Cursor) when the diff is large enough to benefit, and keep each axis's report separate so no axis masks another.
+Then verify every claim, from the axes and from comments already on the PR. Each step writes files into a review folder, and [`report.py`](report.py) renders the report from them.
 
 ## 1. Pin the fixed point
 
@@ -46,11 +46,13 @@ Record a source you could not reach in `$dir/checks.json` as `{"name", "status":
 
 ## 3. Review the three axes
 
-Write each axis's claims to `$dir/axis-<name>.json` as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}`.
+Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), all three in one batch, whatever the diff size. Each sees only the diff, its own sources, and its own brief, so no axis judges through another's findings. Give each the head SHA, the paths of `diff.patch` and `log.txt`, its sources, and its brief's absolute path.
+
+Each axis writes its claims to `$dir/axis-<name>.json` as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}`.
 
 ## 4. Verify every claim and run the checks
 
-Every axis claim (`standards:1` is the first in `axis-standards.json`) and every PR comment (`comment:1`) is a claim. Merge claims that share a root cause. For each, read the code at head, the neighbouring PRs, and any upstream source it depends on, then write `$dir/claims/<n>.json`, numbered in fix order:
+Every axis claim (`standards:1` is the first in `axis-standards.json`) and every PR comment (`comment:1`) is a claim. Merge claims that share a root cause. Verify them in one fresh sub-agent that gets the claims, the paths, and the head SHA, not the axes' reasoning, so the check is independent of whoever raised each claim. For each claim it reads the code at head, the neighbouring PRs, and any upstream source it depends on, then writes `$dir/claims/<n>.json`, numbered in fix order:
 
 - `from`: the references it covers, such as `["spec:1", "comment:2"]`.
 - `title`, `file`, `line`, `tag` (from `TAGS` in `report.py`), `evidence` (`[{"file", "line", "note"}]` at head, or `{"url", "note"}`), and `detail`: the full reasoning, which the report never shows.
