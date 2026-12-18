@@ -4,19 +4,23 @@ The `tstack` plugin.
 
 ## Claude Code
 
-```
+```sh
 claude plugin marketplace add tamirarnesty/skills
 claude plugin install tstack@tstack --scope user
 ```
 
-Skills are invoked as `/tstack:<name>`.
-
 ## Cursor
 
-Customize > Plugins > From GitHub Repository > `tamirarnesty/skills`.
+**Customize → Plugins → From GitHub Repository** → `tamirarnesty/skills`.
 
-For local development, symlink `plugins/tstack` into `~/.cursor/plugins/local/tstack` and reload the window.
+Local dev: symlink `plugins/tstack` to `~/.cursor/plugins/local/tstack`, then reload the window.
 
-## Other Agent Skills harnesses
+## Antigravity
+
+```sh
+agy plugin install /path/to/skills/plugins/tstack
+```
+
+## Other harnesses
 
 Symlink each folder in `plugins/tstack/skills/` into `~/.agents/skills/`.
