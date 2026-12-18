@@ -34,6 +34,7 @@ REQUIRED_CHECKS = ("lint", "tests")
 FINDING_LIMITS = {"title": 10, "why": 30, "reach_path": 12, "belongs_in": 8}
 FIX_LIMITS = {"text": 25, "chosen": 25, "rejected": 20}
 SMALLER_FIX_WORDS = 20
+NO_CHANGE = re.compile(r"\s*(?:leave|keep|no change|do not|don't)\b", re.IGNORECASE)
 EVIDENCE_NOTE_WORDS = 15
 SUMMARY_WORDS = 30
 ERROR_WORDS = 12
@@ -189,6 +190,8 @@ class Review:
                 self.gaps.append(f"{where}: priority must be one of {', '.join(PRIORITIES)}")
             if fix.get("kind") == "direct" and fix.get("text"):
                 self._check_prose(f"{where} fix.text", fix["text"], SMALLER_FIX_WORDS, sentence=True)
+                if NO_CHANGE.match(fix["text"]):
+                    self.gaps.append(f"{where}: a smaller fix that changes nothing is disproved, not smaller")
             else:
                 self.gaps.append(f"{where}: a smaller fix needs fix.kind direct with fix.text")
         if verdict == "finding":

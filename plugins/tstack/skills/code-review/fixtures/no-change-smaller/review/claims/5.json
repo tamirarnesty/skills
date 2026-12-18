@@ -1,0 +1,23 @@
+{
+  "from": [
+    "simplicity:1"
+  ],
+  "verdict": "smaller",
+  "priority": "optional",
+  "title": "`all()` hides archived notes",
+  "tag": "Mysterious Name",
+  "file": "models/notes.py",
+  "line": 20,
+  "detail": "Callers assume active notes only.",
+  "evidence": [
+    {
+      "file": "models/notes.py",
+      "line": 20,
+      "note": "name omits archived"
+    }
+  ],
+  "fix": {
+    "kind": "direct",
+    "text": "Leave as is; the name is fine."
+  }
+}
