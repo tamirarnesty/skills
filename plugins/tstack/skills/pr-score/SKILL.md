@@ -5,72 +5,51 @@ disable-model-invocation: false
 argument-hint: "[PR number, URL, or branch — defaults to the current branch's PR]"
 ---
 
-Score the PR named in the arguments (`$ARGUMENTS` in Claude Code), or the current branch's PR, for a reviewer who knows this repo. You are a **read-only** reviewer: run checks, and leave the repo, the PR, and every external system untouched. Output only the evidence printout from step 1, the scorecard, and the final `score-record` block, all in this conversation.
+Score the PR named in the arguments (`$ARGUMENTS` in Claude Code), or the current branch's PR, for a reviewer who knows this repo. You are a **read-only** reviewer. Run checks, and leave the repo, the PR, and every external system as you found them. Your output is the evidence printout from step 1, then the output of step 3, in this conversation.
+
+You judge each finding and its severity. [`scripts/score.py`](scripts/score.py) turns your findings into the score, the scorecard, and the `score-record` block, so two runs that find the same issues print the same score.
 
 ## 1. Gather evidence
 
-Follow [EVIDENCE.md](EVIDENCE.md), and score only once its done bar is met. Place the EVIDENCE.md printout before the scorecard.
+Follow [EVIDENCE.md](EVIDENCE.md). Score only after its done bar is met. Print the EVIDENCE.md printout first.
 
-## 2. Write the scorecard
+## 2. Judge the findings
 
-Use this exact shape. Write each `<details>` block as `<details><summary>Title</summary>`, a blank line, the markdown, then `</details>`. Leave CI status, approvals, and labels to the PR page.
+A **finding** is a concrete risk tied to a line. It has a consequence you can name and a suggested fix. Style nits and generic advice are not findings. Give each finding one severity:
 
+- **P0-rethink.** A P0 that shows the approach itself is wrong.
+- **P0, must fix before merge.** A security issue, data loss, a crash, or a broken contract.
+- **P1, should fix.** A bug, incorrect behavior, a missed edge case, or a ticket requirement that is missing or implemented wrongly.
+- **P2, worth a look.** Behavior that other code may rely on, a risky assumption, a missing test, a change that is hard to roll back, docs or an event catalog that no longer match the code, a ticket requirement that is only partly met, or scope creep beyond the ticket.
+
+Set severity by stakes. A missed edge case in auth, payments, or data integrity can be P0. The same miss in an internal script is P2. Mark a finding's detail as inference when you did not see it directly in the code.
+
+Then sort every ticket gap. A **ticket gap** is a requirement that is missing or partial, implemented in a way that looks wrong, or in the diff without being asked for. Quote the ticket line behind each one. Leave delivered requirements out.
+
+- A gap serious enough to be a finding becomes the finding, and only the finding.
+- A risk the PR acknowledges, such as a follow-up ticket, a stated open question, or a documented trade-off, goes in `acknowledged`, one item each. When you disagree with the author's call, make it a finding that says why.
+- Every other gap goes in `ticket_gaps`, one clause each.
+
+## 3. Render the score
+
+Pipe your assessment as JSON into the script by its absolute path. It runs from any directory.
+
+```sh
+python3 -I <this skill's folder>/scripts/score.py <<'EOF'
+{"pr": 42, "repo": "owner/repo", "head_sha": "…", "base_sha": "…",
+ "judge": {"model": "…", "effort": null, "fast": null}, "signals": {"greptile": null},
+ "verdict": "One sentence: the verdict and its main reason.",
+ "findings": [{"severity": "P1", "title": "≤6 words", "location": "file:line",
+   "detail": "What is wrong and its consequence, 1–3 sentences.", "fix": "The concrete change."}],
+ "checked": [],
+ "ticket_gaps": [], "acknowledged": [], "gaps": []}
+EOF
 ```
-## Confidence Score: X/5
 
-<one sentence: the verdict and its main reason>
+- `head_sha` and `base_sha` come from step 1. [RECORD.md](RECORD.md) defines `judge` and `signals`.
+- With no findings, `checked` holds 2–3 claims, each followed by its evidence: "`poetry check --lock` passes at head: exit 0, 'All set!'".
+- `gaps` lists every evidence gap from step 1.
 
-## Findings
+The script scores from the worst severity.
 
-1. **P1** — **<issue in ≤6 words>** (`file:line`)
-   <details><summary>Detail and suggested fix</summary>
-
-   <what is wrong and its consequence, 1–3 sentences; mark it as inference when it is not directly seen in code>
-
-   **Suggested fix:** <concrete change>
-   </details>
-
-Ticket gaps: <each gap not already a finding or acknowledged by the author, quoting the ticket line, one clause each; or "none">
-
-Acknowledged by the author: <risks the PR itself accepts, one line>
-
-<details><summary>Gaps</summary> … </details>
-```
-
-### Confidence score
-
-5 = ready to merge; 4 = merge after minor fixes or confirmations; 3 = fix issues first; 2 = significant rework needed; 1 = rethink the approach. Ticket gaps weigh with code correctness, material gaps lowering the score. Weight by stakes: security, auth, payments, and data integrity count more than internal scripts. A check that could have run but did not means step 1 is unfinished; go back and run it. Greptile stays record-only in [RECORD.md](RECORD.md); it never moves this score.
-
-### Findings
-
-A finding is a concrete risk tied to a line, with a nameable consequence and a suggested fix; style nits and generic advice do not qualify. Severities:
-
-- **P0 — Must fix before merge:** security issue, data loss, crash, or broken contract
-- **P1 — Should fix:** bug, incorrect behaviour, missed edge case, or a ticket requirement missing or implemented wrongly
-- **P2 — Worth a look:** behaviour other code may rely on, risky assumption, missing test, hard-to-roll-back change, docs/event catalogue that no longer match the code, a ticket requirement only partly met, or scope creep beyond the ticket
-
-Order findings highest severity first.
-
-With no findings, replace the list with **What we checked:** 2–3 bullets, each a claim followed by its evidence, naming the checks you ran and their result ("`poetry check --lock` passes at head: exit 0, 'All set!'").
-
-### Ticket gaps and acknowledged items
-
-From the tickets, find the ticket gaps, each quoting the ticket line behind it:
-
-- asked for but missing or partial;
-- looks implemented, but the implementation looks wrong;
-- in the diff but not asked for, or ruled out of scope (scope creep).
-
-Delivered requirements stay out of the output. Disposition:
-
-- A gap serious enough to be a finding appears only as the finding.
-- A risk the PR acknowledges (a follow-up ticket, a stated open question, a documented trade-off) goes on the Acknowledged by the author line — unless you disagree with the author's call, in which case it is a finding that says why.
-- Every other gap goes on the Ticket gaps line, one clause each.
-
-### Gaps
-
-The Gaps block lists every evidence gap. Omit it when there are none.
-
-## 3. Emit the score record
-
-After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema with `head_sha` and `base_sha` from step 1 and `score` from step 2. Done when the block parses as JSON and its `inputs_hash` equals the digest produced by the [RECORD.md](RECORD.md) command.
+Done when the script's output is the last thing in your reply, pasted unchanged. When the script exits non-zero, fix every input it lists and rerun it. To change the score, change a finding, never the output.
