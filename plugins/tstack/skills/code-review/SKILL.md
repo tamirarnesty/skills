@@ -18,7 +18,16 @@ Then verify every finding, and every comment already on the PR, before reporting
 
 The fixed point is what the user named: a SHA, branch, tag, or `HEAD~5`. For a PR URL or number, it is the PR's base, from `gh pr view <pr> --json baseRefName,headRefName`; in a stack that base is the parent PR's head. `git fetch` so both tips are current, and review the PR's head: check it out, or read files with `git show <head>:<path>`.
 
-Record `git diff <fixed-point>...<head>` and `git log <fixed-point>..<head> --oneline`. Done when `git rev-parse <fixed-point>` resolves and the diff is non-empty; with neither a fixed point nor a PR given, ask the user for one.
+Write the diff and log once, into a review folder outside the repo named for the head SHA. Every sub-agent reads these two files, so the diff is fetched once per review:
+
+```sh
+dir="${TMPDIR:-/tmp}/code-review-$(git rev-parse <head>)"
+mkdir -p "$dir"
+git diff <fixed-point>...<head> > "$dir/diff.patch"
+git log <fixed-point>..<head> --oneline > "$dir/log.txt"
+```
+
+A rerun at the same head rewrites the same files, so the folder stays in place after the review. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty; with neither a fixed point nor a PR given, ask the user for one.
 
 ## 2. Gather the sources
 
@@ -33,7 +42,7 @@ Done when each source is either collected or recorded as absent.
 
 ## 3. Run the three axes in parallel
 
-Issue all three sub-agent calls in one batch and wait for every report. Each prompt holds the diff and log commands from step 1, its sources from step 2, and the instruction to read its brief, with the brief's absolute path:
+Issue all three sub-agent calls in one batch and wait for every report. Each prompt holds the head SHA, the absolute paths of `diff.patch` and `log.txt` from step 1, its sources from step 2, and the instruction to read its brief, with the brief's absolute path:
 
 - **Standards**: the standards files and context-system notes; brief [`brief-standards.md`](brief-standards.md).
 - **Spec**: the spec's path or fetched contents; brief [`brief-spec.md`](brief-spec.md). Skip this axis when there is no spec.
@@ -43,7 +52,7 @@ Done when every launched axis has returned its report.
 
 ## 4. Verify every claim
 
-Merge the axis findings and the gathered review comments into one list of claims; claims that share a root cause become one. Check each claim in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), or all of them in one batched sub-agent, for:
+Merge the axis findings and the gathered review comments into one list of claims; claims that share a root cause become one. Check each claim in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), or all of them in one batched sub-agent. Each prompt holds the head SHA and the paths of `diff.patch` and `log.txt`, with the instruction to read the diff and log from those files, never a fresh `git diff` or `git log`; files at head come from `git show <head>:<path>`. Check each claim for:
 
 - **Evidence**: the code at head, the neighbouring PRs, and the source of any upstream service the claim depends on (read with `gh` when it is not cloned). Cite file and line.
 - **Decisions**: any recorded context-system decision the claim, or its fix, would reverse, by name.

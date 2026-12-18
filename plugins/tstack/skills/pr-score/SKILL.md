@@ -73,4 +73,12 @@ The Gaps block lists every evidence gap. Omit it when there are none.
 
 ## 3. Emit the score record
 
-After the scorecard, emit one fenced JSON `score-record` block matching the [RECORD.md](RECORD.md) schema with `head_sha` and `base_sha` from step 1 and `score` from step 2. Done when the block parses as JSON and its `inputs_hash` equals the digest produced by the [RECORD.md](RECORD.md) command.
+After the scorecard, pipe the record's other [RECORD.md](RECORD.md) fields, with `head_sha` and `base_sha` from step 1 and `score` from step 2, into [`scripts/record.py`](scripts/record.py) by its absolute path, from any directory:
+
+```sh
+python3 -I <this skill's folder>/scripts/record.py <<'EOF'
+{"pr": 42, "repo": "owner/repo", "head_sha": "…", "base_sha": "…", "judge": {"model": "…", "effort": null, "fast": null}, "signals": {"greptile": null}, "score": 4}
+EOF
+```
+
+The script fills `skill_version`, `inputs_hash`, and `computed_at` and prints the finished `score-record` block. Done when that printed block is the last thing in your output, pasted unchanged; when the script exits non-zero, fix the input it names and rerun it.

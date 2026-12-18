@@ -1,5 +1,7 @@
 # Standards brief
 
+Read the diff and commit log from the `diff.patch` and `log.txt` paths in your prompt, never a fresh `git diff` or `git log`. Read any full file at head with `git show <head>:<path>`.
+
 Review the diff against the repo's documented standards, the user's recorded preferences, and the smell baseline below.
 
 Report, per file and hunk:
