@@ -122,7 +122,7 @@ Plain English and concise, with the architectural nouns and verbs taken straight
 - "Deepen: one interface, one place to test."
 - "Two adapters justify the seam: HTTP in prod, in-memory in tests."
 
-**Wins bullets** name the gain in glossary terms: *"locality: bugs concentrate in one module"*, *"leverage: one interface, N call sites"*, *"interface shrinks; implementation absorbs the wrappers"*.
+**Wins bullets** name the gain in glossary terms: *"locality: bugs concentrate in one module"*, *"leverage: one interface, N call sites"*, *"interface shrinks, implementation absorbs the wrappers"*.
 
 Every win names a glossary term. Generic praise such as *"easier to maintain"* earns no place.
 
