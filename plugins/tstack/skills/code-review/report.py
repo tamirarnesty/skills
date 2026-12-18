@@ -420,6 +420,9 @@ def run(folder: Path) -> int:
     (folder / "report.md").write_text(report)
     for name in BULK_FILES:
         (folder / name).unlink(missing_ok=True)
+    for earlier in folder.resolve().parent.glob(".code-review-*"):
+        if earlier.is_dir() and earlier != folder.resolve():
+            shutil.rmtree(earlier)
     return 0
 
 
@@ -441,10 +444,14 @@ def selftest() -> int:
             for removed in (case / "removed.txt").read_text().split() if (case / "removed.txt").exists() else []:
                 (folder / removed).unlink()
             (folder / "diff.patch").write_text("diff\n")
+            earlier = repo / ".code-review-old"
+            earlier.mkdir()
             git("tag", json.loads((folder / "target.json").read_text())["head"])
             result = subprocess.run([sys.executable, __file__, str(folder)], cwd=tmp, capture_output=True, text=True)
             if result.returncode == 0 and ((folder / "diff.patch").exists() or not (folder / "report.md").exists()):
                 failures.append(f"{case.name}: after rendering, expected report.md kept and diff.patch removed")
+            if result.returncode == 0 and earlier.exists():
+                failures.append(f"{case.name}: earlier review folder left behind")
             expected = (case / "expected.txt").read_text()
             if result.stdout != expected:
                 failures.append(f"{case.name}: output differs\n--- expected\n{expected}--- got\n{result.stdout}")

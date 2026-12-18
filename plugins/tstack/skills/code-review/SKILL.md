@@ -25,8 +25,7 @@ Review the PR's head. Check it out, or read files with `git show <head>:<path>`.
 Write the diff and log once, into a hidden review folder in the working directory named for the fixed-point and head SHAs. A session may always write there, unlike `/tmp`, and the folder's own `.gitignore` keeps git from seeing it. Every sub-agent reads these two files, so each review fetches the diff once:
 
 ```sh
-dir=".code-review-$(git rev-parse --short <fixed-point>)-$(git rev-parse --short <head>)"
-rm -rf .code-review-*
+dir=".code-review-$(git rev-parse --short <fixed-point>)-$(git rev-parse --short <head>)-$(date +%s)"
 mkdir -p "$dir" && printf '*\n' > "$dir/.gitignore"
 git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
@@ -34,7 +33,7 @@ git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 
 Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short fixed-point sha>", "head": "<short head sha>", "pushed": <true when head is on the remote>}`.
 
-The `rm` clears every earlier review folder, so only this review's files remain. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
+Each run gets a fresh folder, so nothing from an earlier or crashed run carries over. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
 
 ## 2. Gather the sources
 
@@ -98,7 +97,7 @@ Write `$dir/summary.txt`: one sentence of 30 words at most on why the review rea
 
 Run `python3 <this skill's folder>/report.py "$dir"` from the repo. When it exits 1, close each gap it lists and run it again. After two failed runs it renders the report as **Review incomplete** with the gaps listed.
 
-Send its output as your final message, unchanged, with nothing before or after it. The script keeps `report.md` and the `claims/` files and deletes the bulky diff.
+Send its output as your final message, unchanged, with nothing before or after it. The script keeps `report.md` and the `claims/` files, deletes the bulky diff, and deletes every earlier `.code-review-*` folder.
 
 Done when the report is sent.
 
