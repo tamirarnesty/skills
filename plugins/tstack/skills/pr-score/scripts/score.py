@@ -1,6 +1,6 @@
 """Render a pr-score result: read the assessment as JSON on stdin, print the scorecard and the score-record block.
 
-The score is a function of the findings, so two runs that find the same issues print the same score.
+The score is the lowest level among the findings, or 5 with none, so two runs that find the same issues print the same score.
 """
 
 import hashlib
@@ -13,21 +13,25 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent.parent
 MANIFEST = SKILL_DIR.parent.parent / "plugin.json"
 SHA = re.compile(r"[0-9a-f]{40}")
-SEVERITIES = ("P0", "P1", "P2")
+LEVELS = {"P0-rethink": 1, "P0": 2, "P1": 3, "P2": 4}
+RECORD_KEYS = ("pr", "repo", "head_sha", "base_sha", "judge", "signals")
 HASHED_KEYS = ("head_sha", "base_sha", "skill_version", "signals", "judge")
-REQUIRED = ("pr", "repo", "head_sha", "base_sha", "judge", "signals", "verdict", "findings", "ticket_gaps", "acknowledged", "gaps")
+REQUIRED = (*RECORD_KEYS, "verdict", "findings", "ticket_gaps", "acknowledged", "gaps")
 FINDING_KEYS = ("severity", "title", "location", "detail", "fix")
 
 
-def fail(message):
-    sys.exit(f"score.py: {message}")
-
-
-def score(findings, rethink):
-    worst = min((SEVERITIES.index(f["severity"]) for f in findings), default=None)
-    if worst == 0:
-        return 1 if rethink else 2
-    return {None: 5, 1: 3, 2: 4}[worst]
+def errors(a):
+    missing = [f"missing {key}" for key in REQUIRED if key not in a]
+    if missing:
+        return missing
+    found = [f"{key} must be a full 40-character lowercase hex SHA, got {a[key]!r}" for key in ("head_sha", "base_sha") if not SHA.fullmatch(str(a[key]))]
+    for i, f in enumerate(a["findings"]):
+        found += [f"findings[{i}] missing {key}" for key in FINDING_KEYS if not f.get(key)]
+        if f.get("severity") and f["severity"] not in LEVELS:
+            found.append(f"findings[{i}].severity must be one of {', '.join(LEVELS)}, got {f['severity']!r}")
+    if not a["findings"] and len(a.get("checked") or []) < 2:
+        found.append("with no findings, list at least 2 checked claims with their evidence")
+    return found
 
 
 def skill_version():
@@ -39,33 +43,17 @@ def skill_version():
     return f"{json.loads(MANIFEST.read_text())['version']}+files.{digest.hexdigest()}"
 
 
-def validate(a):
-    for key in REQUIRED:
-        if key not in a:
-            fail(f"missing {key}")
-    if "score" in a:
-        fail("remove score: the script computes it from the findings")
-    for key in ("head_sha", "base_sha"):
-        if not SHA.fullmatch(str(a[key])):
-            fail(f"{key} must be a full 40-character lowercase hex SHA, got {a[key]!r}")
-    for i, f in enumerate(a["findings"]):
-        for key in FINDING_KEYS:
-            if not f.get(key):
-                fail(f"findings[{i}] missing {key}")
-        if f["severity"] not in SEVERITIES:
-            fail(f"findings[{i}].severity must be one of {', '.join(SEVERITIES)}, got {f['severity']!r}")
-    if a.get("rethink") and not any(f["severity"] == "P0" for f in a["findings"]):
-        fail("rethink needs at least one P0 finding that shows the approach is wrong")
-    if not a["findings"] and len(a.get("checked") or []) < 2:
-        fail("with no findings, list at least 2 checked claims with their evidence")
+def section(label, items, empty=None):
+    if not items:
+        return [f"{label}: {empty}", ""] if empty else []
+    return [f"{label}:", *[f"- {item}" for item in items], ""]
 
 
-def scorecard(a, value):
+def scorecard(a, findings, value):
     lines = [f"## Confidence Score: {value}/5", "", a["verdict"], "", "## Findings", ""]
-    findings = sorted(a["findings"], key=lambda f: SEVERITIES.index(f["severity"]))
     for n, f in enumerate(findings, 1):
         lines += [
-            f"{n}. **{f['severity']}**: **{f['title']}** (`{f['location']}`)",
+            f"{n}. **{f['severity'].removesuffix('-rethink')}**: **{f['title']}** (`{f['location']}`)",
             "   <details><summary>Detail and suggested fix</summary>",
             "",
             f"   {f['detail']}",
@@ -75,13 +63,9 @@ def scorecard(a, value):
             "",
         ]
     if not findings:
-        lines += ["**What we checked:**", *[f"- {c}" for c in a["checked"]], ""]
-    if a["ticket_gaps"]:
-        lines += ["Ticket gaps:", *[f"- {g}" for g in a["ticket_gaps"]], ""]
-    else:
-        lines += ["Ticket gaps: none", ""]
-    if a["acknowledged"]:
-        lines += [f"Acknowledged by the author: {a['acknowledged']}", ""]
+        lines += section("**What we checked**", a["checked"])
+    lines += section("Ticket gaps", a["ticket_gaps"], empty="none")
+    lines += section("Acknowledged by the author", a["acknowledged"])
     if a["gaps"]:
         lines += ["<details><summary>Gaps</summary>", "", *[f"- {g}" for g in a["gaps"]], "", "</details>", ""]
     return lines
@@ -89,15 +73,18 @@ def scorecard(a, value):
 
 def main():
     a = json.load(sys.stdin)
-    validate(a)
-    value = score(a["findings"], a.get("rethink", False))
-    record = {key: a[key] for key in ("pr", "repo", "head_sha", "base_sha", "judge", "signals")}
+    problems = errors(a)
+    if problems:
+        sys.exit("score.py: fix every input below and rerun\n" + "\n".join(f"- {p}" for p in problems))
+    findings = sorted(a["findings"], key=lambda f: LEVELS[f["severity"]])
+    value = LEVELS[findings[0]["severity"]] if findings else 5
+    record = {key: a[key] for key in RECORD_KEYS}
     record["skill_version"] = skill_version()
     record["score"] = value
     canonical = json.dumps({key: record[key] for key in HASHED_KEYS}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     record["inputs_hash"] = hashlib.sha256(canonical.encode()).hexdigest()
     record["computed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    print("\n".join(scorecard(a, value)))
+    print("\n".join(scorecard(a, findings, value)))
     print("```score-record")
     print(json.dumps(record, indent=2, ensure_ascii=False))
     print("```")

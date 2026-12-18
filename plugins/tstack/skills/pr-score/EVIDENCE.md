@@ -12,7 +12,7 @@ Done when each item below is complete or recorded as a **gap**. A gap is an insp
    1. The current working directory, when `git rev-parse HEAD` is the head SHA. A pr-dashboard launch runs in a worktree at head with dependencies installed.
    2. A local clone that contains it, checked with `git cat-file -e <head-sha>`. Read files with `git show <head-sha>:<path>`, without a checkout or fetch.
    3. `gh api "repos/<owner>/<repo>/contents/<path>?ref=<head-sha>" -H 'Accept: application/vnd.github.raw'`.
-6. The full head-commit file for every function a finding cites, so `file:line` references rest on the code itself, not hunk offsets or the PR's own comments.
+6. The full head-commit file for every function a finding cites, unless item 5 already read it at head, so `file:line` references rest on the code itself, not hunk offsets or the PR's own comments.
 7. **Verify.** Run every check claimed in the PR's Testing section, plus the exact verification commands from the per-repo `.factory/checks.yml` when present. With that file absent, run the repo's cheap read-only checks for the changed files: lockfile check, typecheck, lint, and the tests next to the change. Run them at head. Use the working directory when it is at head. Otherwise use a throwaway directory or venv outside the user's checkout. A pipe hides the exit code, so capture each one directly with `; echo "exit=$?"`. A claim counts as verified only from your own run. The author's report of a run is still a claim.
 
 Leave out which connector or MCP served each read. It carries no evidence about the code.

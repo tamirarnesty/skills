@@ -1,6 +1,6 @@
 # Score record
 
-`pr-score` emits the `score-record` block, and `pr-brief` passes it through unchanged. The block matches this schema. It records provenance only. Nothing in it feeds back into `score`.
+`pr-score` emits the `score-record` block, and `pr-brief` passes it through unchanged. The block matches this schema. It records provenance only.
 
 ## Fields
 
@@ -19,7 +19,7 @@
 
 ## `inputs_hash`
 
-[`scripts/score.py`](scripts/score.py) computes it as the sha256 of `head_sha`, `base_sha`, `skill_version`, `signals`, and `judge` serialized as JSON with sorted keys, `(',', ':')` separators, and `ensure_ascii=False`. The same script fills `skill_version`, `score`, and `computed_at`.
+The sha256 of `head_sha`, `base_sha`, `skill_version`, `signals`, and `judge` as canonical JSON. [`scripts/score.py`](scripts/score.py) computes it, along with `skill_version`, `score`, and `computed_at`.
 
 ## Example
 
