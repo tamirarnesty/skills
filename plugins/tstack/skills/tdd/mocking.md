@@ -2,24 +2,24 @@
 
 Mock at **system boundaries** only:
 
-- External APIs (payment, email, etc.)
-- Databases (sometimes - prefer test DB)
-- Time/randomness
-- File system (sometimes)
+- External APIs, such as payment or email
+- Databases, sometimes. Prefer a test DB.
+- Time and randomness
+- The file system, sometimes
 
-Don't mock:
+Use the real thing for:
 
-- Your own classes/modules
+- Your own classes and modules
 - Internal collaborators
 - Anything you control
 
 ## Designing for Mockability
 
-At system boundaries, design interfaces that are easy to mock:
+At system boundaries, design interfaces that are easy to mock.
 
 **1. Use dependency injection**
 
-Pass external dependencies in rather than creating them internally:
+Pass external dependencies in rather than creating them inside the function:
 
 ```typescript
 // Easy to mock
@@ -36,7 +36,7 @@ function processPayment(order) {
 
 **2. Prefer SDK-style interfaces over generic fetchers**
 
-Create specific functions for each external operation instead of one generic function with conditional logic:
+Create one function per external operation instead of one generic function with conditional logic:
 
 ```typescript
 // GOOD: Each function is independently mockable
@@ -52,8 +52,8 @@ const api = {
 };
 ```
 
-The SDK approach means:
-- Each mock returns one specific shape
-- No conditional logic in test setup
-- Easier to see which endpoints a test exercises
-- Type safety per endpoint
+With SDK-style interfaces:
+- Each mock returns one specific shape.
+- Test setup has no conditional logic.
+- You can see which endpoints a test exercises.
+- Each endpoint gets its own types.

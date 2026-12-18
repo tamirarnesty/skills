@@ -2,7 +2,7 @@
 
 ## Good Tests
 
-**Integration-style**: Test through real interfaces, not mocks of internal parts.
+**Integration-style** tests go through real interfaces, not mocks of internal parts.
 
 ```typescript
 // GOOD: Tests observable behavior
@@ -14,17 +14,17 @@ test("user can checkout with valid cart", async () => {
 });
 ```
 
-Characteristics:
+A good test:
 
-- Tests behavior users/callers care about
-- Uses public API only
+- Tests behavior that users and callers care about
+- Uses only the public API
 - Survives internal refactors
 - Describes WHAT, not HOW
-- One logical assertion per test
+- Makes one logical assertion
 
 ## Bad Tests
 
-**Implementation-detail tests**: Coupled to internal structure.
+**Implementation-detail tests** are coupled to internal structure.
 
 ```typescript
 // BAD: Tests implementation details
@@ -39,10 +39,10 @@ Red flags:
 
 - Mocking internal collaborators
 - Testing private methods
-- Asserting on call counts/order
-- Test breaks when refactoring without behavior change
-- Test name describes HOW not WHAT
-- Verifying through external means instead of interface
+- Asserting on call counts or call order
+- Breaking on a refactor that changes no behavior
+- A test name that describes HOW, not WHAT
+- Verifying through a side channel instead of the interface
 
 ```typescript
 // BAD: Bypasses interface to verify
@@ -60,7 +60,7 @@ test("createUser makes user retrievable", async () => {
 });
 ```
 
-**Tautological tests**: Expected value restates the implementation, so the test passes by construction.
+**Tautological tests** restate the implementation in the expected value, so they pass by construction.
 
 ```typescript
 // BAD: Expected value is recomputed the way the code computes it

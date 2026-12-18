@@ -7,12 +7,12 @@ metadata:
   upstream: "mattpocock/skills@a496f55 skills/productivity/handoff"
 ---
 
-Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the temporary directory of the user's OS (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows) - not the current workspace.
+Write a handoff document that summarizes the current conversation so a fresh agent can continue the work. Save it to the OS temporary directory, not the current workspace. Use `$TMPDIR`, else `/tmp`, and `%TEMP%` on Windows.
 
-Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.
+Include a "suggested skills" section that names the skills the next agent should call the Skill tool for.
 
-Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
+Reference content that other artifacts already capture (specs, plans, ADRs, issues, commits, diffs) by path or URL instead of copying it.
 
-Redact any sensitive information, such as API keys, passwords, or personally identifiable information.
+Redact sensitive information, such as API keys, passwords, and personally identifiable information.
 
-If the user passed arguments, treat them as a description of what the next session will focus on and tailor the doc accordingly.
+If the user passed arguments, treat them as the focus of the next session and tailor the document to it.
