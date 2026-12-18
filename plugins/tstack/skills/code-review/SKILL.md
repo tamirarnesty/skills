@@ -3,7 +3,7 @@ name: code-review
 description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity in parallel sub-agents, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
 metadata:
   upstream: "mattpocock/skills@a496f55 skills/engineering/code-review"
-  changes: "Adds the Simplicity axis and the context system; verifies every finding and existing PR comment against code, upstream services, neighbouring PRs, and recorded decisions before reporting; reports issues with reach labels and root-cause fixes, smaller fixes, disproved claims, and next steps; stacked-PR fixed point; briefs disclosed to sibling files."
+  changes: "Adds the Simplicity axis and the context system; verifies every finding and existing PR comment against code, upstream services, neighbouring PRs, and recorded decisions; each step writes its results to a review folder and a bundled report.py refuses to render until every claim has resolvable evidence, then renders a fixed report of findings, smaller fixes, disproved claims, and next steps; stacked-PR fixed point; briefs disclosed to sibling files."
 ---
 
 Review the diff between the PR's head and a **fixed point** along three axes. Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor) so no axis masks another:
@@ -12,7 +12,7 @@ Review the diff between the PR's head and a **fixed point** along three axes. Ru
 - **Spec**: does it do what the ticket asked?
 - **Simplicity**: is it the least code in the most familiar shape, reusing what already exists?
 
-Then verify every finding and every comment already on the PR before you report the issues to fix.
+Then verify every finding and every comment already on the PR. Each step writes its results as files in the review folder, and [`report.py`](report.py) renders the final report from them. It refuses while anything is unverified or skipped.
 
 ## 1. Pin the fixed point
 
@@ -31,7 +31,9 @@ git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 ```
 
-A rerun at the same fixed point and head rewrites the same files. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty.
+Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short fixed-point sha>", "head": "<short head sha>", "pushed": <true when head is on the remote>}`.
+
+A rerun at the same fixed point and head rewrites the same files. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
 
 ## 2. Gather the sources
 
@@ -43,11 +45,11 @@ A rerun at the same fixed point and head rewrites the same files. With neither a
 - **Standards**: every file in the repo that says how code is written. Include each of `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/STANDARDS.md`, `AGENTS.md`, and `CLAUDE.md` that exists. When `AGENTS.md` points to an org manifest, include the standards it selects.
 - **Context system**: the user's recorded preferences and past decisions, wherever this session reaches them. That can be a memory vault through its connector or repo, a Notion workspace, or the harness's memory files.
   Collect each note that bears on what the diff touches, with its citation. A recorded preference ranks with a documented repo standard.
-- **Review comments**: every comment already on the PR, human and bot (`gh api repos/<owner>/<repo>/pulls/<pr>/comments` and `gh pr view <pr> --comments`). Treat each as a claim to verify in step 4.
+- **Review comments**: every comment already on the PR, human and bot (`gh api repos/<owner>/<repo>/pulls/<pr>/comments` and `gh pr view <pr> --comments`). Write them to `$dir/comments.json` as `[{"author", "file", "line", "body"}]`, in order. Each is a claim to verify in step 4.
 - **Neighbours**: for a stacked PR, the PRs above it. Note how they use this diff and which later fixes touch it.
 - **Precedent inputs**: the repo's GitHub org (`gh repo view --json owner`) and its dependency manifests, such as `package.json`, `pyproject.toml`, and `mix.exs`.
 
-Done when you have collected each source or recorded it as absent.
+Record each source you could not reach in `$dir/checks.json` as `{"name", "status": "blocked", "attempt", "error"}`: what you tried and the error it returned. Done when you have collected each source or recorded it as blocked.
 
 ## 3. Run the three axes in parallel
 
@@ -57,65 +59,40 @@ Issue all three sub-agent calls in one batch. Wait for every report. Each prompt
 2. The absolute paths of `diff.patch` and `log.txt` from step 1, with the instruction to read the diff and log from those files, never from a fresh `git diff` or `git log`, and to read files at head with `git show <head>:<path>`.
 3. The axis's sources from step 2.
 4. The instruction to read its brief, with the brief's absolute path.
+5. The instruction to write its report to `$dir/axis-<name>.json` as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}` when it could not run.
 
 Each axis takes these sources and this brief:
 
 - **Standards**: the standards files and context-system notes. Brief: [`brief-standards.md`](brief-standards.md).
-- **Spec**: the spec's path or fetched contents. Brief: [`brief-spec.md`](brief-spec.md). When there is no spec, skip this axis.
+- **Spec**: the spec's path or fetched contents. Brief: [`brief-spec.md`](brief-spec.md).
 - **Simplicity**: the org, the manifests, and how to reach the context system. Brief: [`brief-simplicity.md`](brief-simplicity.md).
 
-Done when every launched axis has returned its report.
+Done when `axis-standards.json`, `axis-spec.json`, and `axis-simplicity.json` exist.
 
-## 4. Verify every claim
+## 4. Verify every claim and run the checks
 
-Merge the axis findings and the gathered review comments into one list of claims. Merge claims that share a root cause into one. Check each claim in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), or check all of them in one batched sub-agent.
+The claims are every axis claim (`standards:1` is the first claim in `axis-standards.json`) and every PR comment (`comment:1` is the first in `comments.json`). Merge claims that share a root cause. Check them in sub-agents (`Agent` in Claude Code, `Task` in Cursor), one per claim or one batch. Each prompt holds the head SHA, the paths, and the instruction from step 3's item 2.
 
-Each prompt holds the head SHA, the paths, and the instruction from step 3's item 2.
+For each merged claim, read the code at head, the neighbouring PRs, and the source of any upstream service it depends on (`gh` when it is not cloned). Write `$dir/claims/<n>.json`, numbered in the order to fix them:
 
-Check each claim for:
+- `from`: the claim references it covers, such as `["spec:1", "comment:2"]`.
+- `title`, `file`, `line`, and for a finding `tag` and `body`. The tag names the kind of problem: a smell, a Simplicity lens, or the rule broken.
+- `evidence`: `[{"file", "line", "note"}]` at head, or `{"url", "note"}` for code outside the repo.
+- `verdict`, with its fields:
+  - `finding`, a change the PR needs: `reach` (`reachable` with a `reach_path`, `edge-only`, or `hypothetical`), `belongs_in` (this PR, or the PR in the stack), and `fix`. The fix changes the source of the problem: `{"kind": "direct", "text"}`, or `{"kind": "redesign", "chosen", "rejected"}` naming the design to adopt and the option set aside. Add `reverses` when the fix would undo a recorded context-system decision.
+  - `smaller`: `fix` as `{"kind": "direct", "text"}`.
+  - `disproved`: the evidence is what disproves it.
 
-- **Evidence**: read the code at head, the neighbouring PRs, and the source of any upstream service the claim depends on. When that source is not cloned, read it with `gh`. Cite file and line.
-- **Decisions**: name any recorded context-system decision that the claim or its fix would reverse.
-- **Reach**: trace the claim to a path users can take today. Label it **reachable** (with the path), **edge-only**, or **hypothetical**.
-- **Verdict**: **invalid** (with the disproving evidence), **direct fix**, or **deeper change** (with where in the stack it belongs).
+Run the repo's lint and the tests for the changed files through the project's scripts. Append each to `checks.json` as `{"name", "command", "exit_code", "result"}`.
 
-Done when every claim has a verdict and every invalid claim has its disproving evidence.
+Done when every claim reference sits in a `claims/` file and every check is in `checks.json`.
 
-## 5. Report the issues and what to do
+## 5. Render the report
 
-List the deeper changes as **Issues**, ordered by what to fix first. Give each its reach label and where in the stack it belongs. Put direct fixes under **Smaller fixes**. Put invalid claims under **Disproved**, one line each with the evidence.
+Write `$dir/summary.txt`: one sentence on why the review reached its verdict. When principles shaped the review, write `$dir/principles.json` as `[{"name", "choice"}]`.
 
-```markdown
-## Issues
+Run `python3 <this skill's folder>/report.py "$dir"` from the repo. When it exits 1, close each gap it lists and run it again. After two failed runs it renders the report as **Review incomplete** with the gaps listed.
 
-1. **<issue in a few words>** · <tag> ([`file:line`](<permalink>))
-   <what is wrong and what it causes, one or two sentences>
-   **Reach:** <reachable: the path | edge-only | hypothetical> · **Belongs in:** <this PR, or the PR in the stack>
-   **Fix:** <the change at the root cause, naming the existing pattern, library, or utility when there is one>
+Send its output as your final message, unchanged, with nothing before or after it. Then delete the review folder by its full name, since `$dir` does not outlive the shell that set it: `rm -rf .code-review-<fixed-point-sha>-<head-sha>`.
 
-## Smaller fixes
-
-- [`file:line`](<permalink>) · <tag>: <what to change>
-
-## Disproved
-
-- <claim, with its author> · <the evidence that disproves it, with `file:line`>
-
-## Next steps
-
-<which fixes to make now and in what order; for each deeper change, a proposed design (two shapes, the chosen one, and why) for the user to approve before any code; what to re-review after>
-```
-
-The **tag** names the kind of problem, carried over from the axis report. It is one of these:
-
-- The smell, such as Duplicated Code or Feature Envy.
-- The Simplicity lens: hand-rolled code, low-value test, or comment.
-- The rule the code breaks: `STANDARDS.md` or the context-system note.
-
-An issue merged from several findings lists each tag. A smaller fix carries its tag when it has one.
-
-Each fix changes the source of the problem, which is the design, type, or shared code that lets it happen. When several issues share one source, the next steps fix it once.
-
-Then delete the review folder from step 1 by its full name, since `$dir` does not outlive the shell that set it: `rm -rf .code-review-<fixed-point-sha>-<head-sha>`.
-
-Done when every claim sits in Issues, Smaller fixes, or Disproved, the next steps tell the user what to do next, and the review folder is gone.
+Done when the report is sent and the review folder is gone.
