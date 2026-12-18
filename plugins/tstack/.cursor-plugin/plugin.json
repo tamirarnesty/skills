@@ -3,5 +3,6 @@
   "version": "0.3.0",
   "description": "Tamir's skills: improved forks of upstream skills plus his own, for Claude Code, Cursor, and any Agent Skills harness.",
   "author": { "name": "Tamir Arnesty" },
+  "logo": "assets/logo.png",
   "repository": "https://github.com/tamirarnesty/skills"
 }
