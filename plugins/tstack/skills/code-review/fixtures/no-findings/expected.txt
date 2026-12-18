@@ -1,0 +1,23 @@
+**Merge after smaller fixes.** `example/notes-api` #42 · `a1b2c3d`...`d4e5f6a`
+The export endpoint is correct; one parameter is unused.
+
+**Checked:** Standards ✓ · Spec ✓ · Simplicity ✓ · 1 claim verified · tests ✓ `pytest` 412 passed · lint ✓ `ruff check` clean
+**Not checked:** none
+
+## Findings
+
+No major issues found.
+
+## Smaller fixes
+
+- [`api/export.py:12`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L12) · Dead code: drop the unused `fmt` parameter.
+
+## Disproved
+
+None.
+
+## Next steps
+
+1. **Fix directly:** the smaller fix.
+
+Want me to make the smaller fixes now?

@@ -12,4 +12,4 @@ Read `plugins/tstack/skills/writing-for-agents/SKILL.md` first. One skill for ev
 
 ## Verify
 
-`python3 scripts/check-manifests.py`. `python3 scripts/lint-prose.py`. `claude plugin validate plugins/tstack`. `agy plugin validate plugins/tstack` without `--strict`. `claude --plugin-dir plugins/tstack` lists `tstack:<name>`.
+`python3 scripts/check-manifests.py`. `python3 scripts/lint-prose.py`. `python3 plugins/tstack/skills/code-review/report.py --selftest`. `claude plugin validate plugins/tstack`. `agy plugin validate plugins/tstack` without `--strict`. `claude --plugin-dir plugins/tstack` lists `tstack:<name>`.

@@ -1,0 +1,37 @@
+**Needs a redesign.** `example/notes-api` #42 · `a1b2c3d`...`d4e5f6a`
+The new export endpoint works for small notebooks, but it loads every note into memory and returns 500 for an empty notebook.
+
+**Checked:** Standards ✓ · Spec ✓ · Simplicity ✓ · 4 claims verified (1 from PR comments) · tests ✓ `pytest` 412 passed · lint ✓ `ruff check` clean
+**Not checked:** ticket NOTES-118 (tried Jira connector: no Jira connector in this session)
+
+## Findings
+
+1. **Export loads the whole notebook into memory** · Performance · Spec axis ([`api/export.py:31`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L31))
+   `export_notebook` calls `list(notes.all())` before writing, so 50k notes build a 400 MB list. The ticket asks for exports "of any size".
+   - **Reach:** reachable, through `GET /notebooks/{id}/export`
+   - **Belongs in:** this PR
+   - **Fix:** redesign, see Next steps 1.
+
+2. **Empty notebook returns 500** · Missing test · raised by `sam-reviewer` ([`api/export.py:44`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L44))
+   `rows[0].keys()` raises `IndexError` when there are no notes.
+   - **Reach:** reachable, any new notebook
+   - **Belongs in:** this PR
+   - **Fix:** direct. Write the header from `Note.__fields__`, and add `test_export_empty_notebook`.
+
+## Smaller fixes
+
+- [`api/export.py:12`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L12) · Dead code: drop the unused `fmt` parameter.
+
+## Disproved
+
+- "Export skips archived notes" (Spec axis) · `notes.all()` includes archived notes ([`models/notes.py:20`](https://github.com/example/notes-api/blob/d4e5f6a/models/notes.py#L20)).
+
+## Next steps
+
+1. **Redesign: Export loads the whole notebook into memory** (Finding 1). Stream rows with a generator over `notes.iter_batches(500)`. Rejected: a background job that emails the file, which adds a queue for a problem streaming already solves.
+2. **Fix directly:** Finding 2 and the smaller fix.
+3. **Re-review** `api/export.py` after the redesign.
+
+**Principles applied:** Fix Root Causes (header built from the model, not a try/except) · Laziness Protocol (streaming over a job queue).
+
+Want me to draft the redesign in Next steps 1 for your approval?

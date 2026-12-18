@@ -1,0 +1,16 @@
+{
+  "from": [
+    "spec:2"
+  ],
+  "verdict": "disproved",
+  "title": "Export skips archived notes",
+  "file": "api/export.py",
+  "line": 33,
+  "evidence": [
+    {
+      "file": "models/notes.py",
+      "line": 20,
+      "note": "`notes.all()` includes archived notes"
+    }
+  ]
+}

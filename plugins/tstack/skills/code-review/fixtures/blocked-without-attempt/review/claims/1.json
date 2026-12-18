@@ -1,0 +1,26 @@
+{
+  "from": [
+    "spec:1"
+  ],
+  "verdict": "finding",
+  "title": "Export loads the whole notebook into memory",
+  "tag": "Performance",
+  "file": "api/export.py",
+  "line": 31,
+  "body": "`export_notebook` calls `list(notes.all())` before writing, so 50k notes build a 400 MB list. The ticket asks for exports \"of any size\".",
+  "evidence": [
+    {
+      "file": "api/export.py",
+      "line": 31,
+      "note": "list(notes.all()) materialises every row"
+    }
+  ],
+  "reach": "reachable",
+  "reach_path": "through `GET /notebooks/{id}/export`",
+  "belongs_in": "this PR",
+  "fix": {
+    "kind": "redesign",
+    "chosen": "Stream rows with a generator over `notes.iter_batches(500)`.",
+    "rejected": "a background job that emails the file, which adds a queue for a problem streaming already solves."
+  }
+}

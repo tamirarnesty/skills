@@ -1,0 +1,7 @@
+{
+  "repo": "example/notes-api",
+  "pr": 42,
+  "base": "a1b2c3d",
+  "head": "d4e5f6a",
+  "pushed": true
+}

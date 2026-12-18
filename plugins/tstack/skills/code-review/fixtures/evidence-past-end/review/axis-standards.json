@@ -1,0 +1,12 @@
+{
+  "status": "ran",
+  "claims": [
+    {
+      "title": "Unused fmt parameter",
+      "tag": "Dead code",
+      "file": "api/export.py",
+      "line": 12,
+      "body": "fmt is never read."
+    }
+  ]
+}

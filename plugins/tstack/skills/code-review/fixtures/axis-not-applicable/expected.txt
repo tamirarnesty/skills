@@ -1,0 +1,2 @@
+Not ready (attempt 1 of 2). Fix each gap, then rerun:
+- axis-simplicity.json: status is 'n/a'; an axis either ran or is blocked
