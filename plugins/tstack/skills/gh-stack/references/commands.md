@@ -1,7 +1,8 @@
 # Command behavior
 
-`gh stack <command> --help` is authoritative for flags and arguments. (`gh stack help <command>` only prints the top-level help.) This file only covers behavior `--help` does not
-explain: preconditions, side effects, atomicity, and failure modes.
+`gh stack <command> --help` is authoritative for flags and arguments. `gh stack help <command>`
+prints only the top-level help. This file covers only the behavior that `--help` leaves out, such as
+preconditions, side effects, atomicity, and failure modes.
 
 ## Contents
 
@@ -23,101 +24,102 @@ explain: preconditions, side effects, atomicity, and failure modes.
 Creates the stack and checks out the **last** branch in the list, so a single `init` can lay down
 the whole chain: `gh stack init auth api frontend`.
 
-If the final existing branch is already checked out in another worktree, adoption still succeeds:
-the command reports its owner and leaves the invoking checkout unchanged.
+If another worktree already has the final existing branch checked out, adoption still succeeds.
+The command reports the owner and leaves the invoking checkout unchanged.
 
 `init` processes branch arguments from bottom to top. Existing branches are adopted. If the first
-branch does not exist, it is created from the trunk; each later new branch is created from the
-branch immediately before it. There is no separate adopt mode — existence decides. `--base`
+branch does not exist, `init` creates it from the trunk. It creates each later new branch from the
+branch immediately before it. No separate adopt mode exists, because existence decides. `--base`
 selects a non-default trunk.
 
-`init` also enables `git rerere`. Under a TTY the first run in a repo asks for confirmation; set
-`git config rerere.enabled true` beforehand to skip it.
+`init` also enables `git rerere`. Under a TTY, the first run in a repo asks for confirmation. To
+skip it, set `git config rerere.enabled true` beforehand.
 
 ## add
 
-- **Must run from the top branch** of the stack (or the trunk when the stack is still empty).
-  Anywhere else it exits **5** with `can only add branches on top of the stack`. Run `gh stack top`
+- **Run it from the top branch** of the stack, or from the trunk when the stack is still empty.
+  Anywhere else, it exits **5** with `can only add branches on top of the stack`. Run `gh stack top`
   first.
 - **Uncommitted changes carry over.** Without `-Am`, `add` does not touch the working tree, so
   staged and unstaged changes follow you onto the new branch. Commit or stash first for a clean start.
-- **`add -Am` commits in place when the current branch has no commits yet** — for example
-  immediately after `init` — instead of creating a branch. This is deliberate: the first layer
-  usually needs its content before a second layer exists.
+- **`add -Am` commits in place when the current branch has no commits yet**, for example right
+  after `init`. It does not create a branch then. The first layer usually needs its content before
+  a second layer exists.
 - `-A` and `-u` are mutually exclusive, and both require `-m`.
-- Existing branches owned by another worktree may be adopted without checkout. Commit/stage
-  shortcuts are rejected before staging or membership changes; they never commit another
-  worktree's files.
+- `add` can adopt an existing branch that another worktree owns without checking it out. It rejects
+  the commit and stage shortcuts before any staging or membership change, so it never commits
+  another worktree's files.
 
 ## push
 
-Pushes every active (non-merged, non-queued) branch in one atomic multi-ref push with per-branch
+Pushes every active branch, meaning every branch that is neither merged nor queued, in one atomic multi-ref push with per-branch
 `--force-with-lease`.
 
 All branch updates succeed or fail together. `push`, `submit`, `sync`, and `link` accept
-`--no-atomic` to allow partial updates. Any non-empty `GH_STACK_NO_ATOMIC` (for example, `1`)
-opts out by default; `--no-atomic=false` overrides the environment. Failed atomic pushes never
-automatically retry non-atomically.
+`--no-atomic` to allow partial updates. Any non-empty `GH_STACK_NO_ATOMIC`, for example `1`, opts
+out by default. `--no-atomic=false` overrides the environment. A failed atomic push never retries
+non-atomically.
 
-`push` never creates or updates pull requests. Use `submit` for that.
+`push` never creates or updates pull requests. Use `submit` to do that.
 
 ## submit
 
-Pushes all active branches together, then creates a PR for every branch that lacks one, basing it on the
-first non-merged ancestor, then links them into a Stack on GitHub.
+Pushes all active branches together. It then creates a PR for every branch that lacks one, based on
+the first non-merged ancestor. Last, it links the PRs into a Stack on GitHub.
 
 - **Atomic pushes by default.** One multi-ref push with per-branch `--force-with-lease` precedes
-  the bottom-to-top PR creation/update loop, even when opting out of atomicity. A failed push
-  stops before that loop. PR and stack API operations are not atomic; later API failures do not
+  the bottom-to-top loop that creates and updates PRs, even with atomicity off. A failed push
+  stops before that loop. PR and stack API operations are not atomic. A later API failure does not
   undo the push.
 - **A fully merged stack cannot be extended.** When every PR in the current stack is already merged,
   `submit` forks the remaining unmerged branches into a **new** stack rooted at the trunk and creates
   it on GitHub, leaving the merged stack untouched.
 - **Title generation with `--auto`:** a branch with a single commit uses that commit's subject as
   the title and its body as the PR body. A branch with multiple commits humanizes the branch name
-  (hyphens and underscores become spaces). There is no flag for a custom title or body; use
+  by turning hyphens and underscores into spaces. No flag sets a custom title or body. Use
   `gh pr edit` afterwards.
-- `--open` marks new *and existing* PRs ready for review; without it new PRs are drafts.
-- Requires stacked PRs to be enabled on the repository. If not, `submit` exits **9** when
-  non-interactive (under a TTY it offers to create ordinary unstacked PRs instead).
+- `--open` marks new *and existing* PRs ready for review. Without it, new PRs are drafts.
+- The repository must have stacked PRs enabled. If it does not, `submit` exits **9** when
+  non-interactive. Under a TTY, it offers to create ordinary unstacked PRs instead.
 
 ## link
 
 Creates or updates a stack on GitHub **without any local tracking state**. This is the path for
 branches managed by another tool. Worktrees alone do not require `link`: local tracking is shared.
 
-- Arguments are given bottom to top. Each is a branch name or a PR number; a numeric argument is
-  tried as a PR number first and falls back to a branch name.
+- Give arguments bottom to top. Each is a branch name or a PR number. `link` tries a numeric
+  argument as a PR number first and falls back to a branch name.
 - **A numeric first argument is treated as a stack number only when a stack with that number
   exists.** In that case the remaining arguments are appended to the top of that stack and you do
   not re-list its current PRs: `gh stack link 7 feature-c`. Arguments already in the stack are
-  skipped; arguments belonging to a different stack are rejected.
-- Branch arguments are pushed automatically (non-force, atomic by default). Missing PRs are created with
-  auto-generated titles and correctly chained bases; existing PRs with a wrong base are corrected.
-- Stack membership is **additive only** — `link` never removes a PR from a stack.
+  skipped. Arguments that belong to a different stack are rejected.
+- `link` pushes branch arguments automatically, without force and atomically by default. It creates
+  missing PRs with auto-generated titles and correctly chained bases. It corrects existing PRs that
+  have a wrong base.
+- Stack membership is **additive only**. `link` never removes a PR from a stack.
 
 ## sync
 
-The routine command. Steps, in order:
+`sync` is the routine command. It runs these steps in order:
 
 1. **Fetch** from the remote.
 2. **Reconcile with the GitHub stack.** PRs added to the stack on github.com are pulled down and
-   appended locally. On divergence, aborts when non-interactive (see `troubleshooting.md`).
-3. **Fast-forward the trunk.** Skipped when already current; warns when diverged.
+   appended locally. On divergence, `sync` aborts when non-interactive. See `troubleshooting.md`.
+3. **Fast-forward the trunk.** Skipped when already current. Warns when diverged.
 4. **Cascade rebase when needed.** This runs if the trunk moved, a stack branch was fast-forwarded
    from its remote, or a branch no longer contains its expected parent. Merged PRs are handled
    automatically. On conflict, **all branches are restored** to their pre-rebase state and the
    command exits **3**.
 5. **Push** all active branches, atomically by default.
 6. **Refresh PR state** from GitHub.
-7. **Sync the stack object** — link open PRs into a stack, additively. Only when two or more PRs
-   exist. `sync` never opens PRs; that is `submit`.
+7. **Sync the stack object.** Link open PRs into a stack, additively, only when two or more PRs
+   exist. `sync` never opens PRs. `submit` opens them.
 8. **Prune** local branches for merged PRs, only when `--prune` is passed in a non-interactive
    environment.
 
-Affected clean worktrees are updated automatically. Dirty/busy/unavailable owners stop unsafe
-updates, and pruning skips branches occupied elsewhere. Cascade rollback does not undo prior
-fetches or completed fast-forwards; partial restoration failures retain recovery state.
+`sync` updates affected clean worktrees automatically. A dirty, busy, or unavailable owner stops
+unsafe updates, and pruning skips branches occupied elsewhere. Cascade rollback does not undo
+earlier fetches or completed fast-forwards. A partial restoration failure keeps the recovery state.
 
 ## rebase
 
@@ -129,22 +131,23 @@ to rebase only part of the stack.
 - `--downstack` rebases from the trunk to the current branch.
 - `--no-trunk` skips fetching and the trunk rebase entirely, aligning stack branches with each
   other only.
-- `--continue` after staging resolutions; `--abort` restores every branch.
+- Run `--continue` after you stage resolutions. `--abort` restores every branch.
 - A merged PR is detected automatically and replayed with `--onto` against the correct target, so a
   squash-merged parent does not produce spurious conflicts.
 - Starting a rebase while one is in progress exits **7**.
-- Occupied branches are rebased in their clean owning worktrees; unoccupied branches use the
-  origin. Resolve/stage conflicts at the reported path. `--continue`/`--abort` may run from any
-  linked worktree and use the recorded owners. No auto-stash or worktree lifecycle management.
+- Occupied branches are rebased in their clean owning worktrees. Unoccupied branches use the
+  origin. Resolve and stage conflicts at the reported path. `--continue` and `--abort` can run from
+  any linked worktree and use the recorded owners. `rebase` never auto-stashes, and it never
+  creates or removes worktrees.
 
 ## view
 
 - `--json` writes the machine-readable payload to stdout. Its schema is in `SKILL.md`.
 - Bare `view` opens a full-screen TUI when stdout is a TTY, and prints static text when piped.
 - `--short` prints a compact one-line-per-branch summary and never opens the TUI, but it is
-  formatted for humans; parse `--json` instead.
-- `view` refreshes PR state from GitHub as a side effect, best-effort — it does not fail when the
-  API is unreachable.
+  formatted for humans. Parse `--json` instead.
+- `view` refreshes PR state from GitHub as a best-effort side effect. It still succeeds when the API
+  is unreachable.
 
 ## checkout
 
@@ -156,37 +159,38 @@ Accepts a stack number, PR number, PR URL, or branch name.
 - If a local stack already exists over those branches with a different composition, `checkout`
   cannot be forced past it. Run `gh stack unstack --local` first, then retry.
 - `checkout` relies on `remote.pushDefault` when several remotes exist.
-- `--print-path` requires an explicit target and never prompts. It prints a foreign owner's path
-  without switching, or checks out an unoccupied target here before printing the current root.
-  Without path mode, a foreign-owned target is a nonzero error, not a successful switch.
+- `--print-path` requires an explicit target and never prompts. For a target another worktree owns,
+  it prints that owner's path without switching. For an unoccupied target, it checks the target out
+  here and prints the current root. Without path mode, a target another worktree owns exits nonzero
+  and does not switch.
 
 ## unstack
 
 Removes the stack **grouping** only. It never deletes pull requests or branches.
 
-- With no argument it targets the active stack — the one containing the current branch — removing
-  it on GitHub and locally.
-- With a stack number it works from anywhere in the repository, tracked locally or not, via the API.
-  Local tracking is also removed when present.
+- With no argument, it targets the active stack, which is the one that contains the current branch.
+  It removes that stack on GitHub and locally.
+- With a stack number, it works through the API from anywhere in the repository, whether or not the
+  stack is tracked locally. It also removes local tracking when present.
 - `--local` removes local tracking only and never contacts GitHub. Combining `--local` with a stack
   number that is not tracked locally is an error.
 - An unknown stack number exits **2**.
 
 ## merge
 
-- Scope with an argument: pass a PR number to merge that PR and every unmerged PR below it in the
+- Scope the merge with an argument. Pass a PR number to merge that PR and every unmerged PR below it in the
   stack, or pass a stack number to merge every unmerged PR in that stack.
-- **All-or-nothing.** If any PR in that exact merge set cannot be merged, none are, and the reason
-  is reported.
+- **All-or-nothing.** If any PR in that exact merge set cannot merge, none do, and `merge` reports
+  the reason.
 - The method comes from `--squash`, `--rebase`, `--merge`, or `--merge-method <method>`. Without
-  one, the last-used method is reused.
-- Only basic PR state is checked before merging: open and not a draft. Bypassing merge requirements
-  is not supported for stacks.
-- **A merge queue on the base branch overrides everything.** The stack is added to the queue rather
-  than merged; the queue chooses the method and any method flag you passed is ignored with a
-  warning. Queued PRs are submitted together but land as the queue processes them, so they may merge
-  in separate groups rather than all at once.
-- `gh pr merge` cannot merge a stack. Always use `gh stack merge`.
+  one, `merge` reuses the last-used method.
+- Before merging, `merge` checks only that each PR is open and not a draft. Stacks cannot bypass
+  merge requirements.
+- **A merge queue on the base branch overrides everything.** The stack joins the queue instead of
+  merging. The queue chooses the method and ignores any method flag with a warning. Queued PRs
+  enter the queue together but land as the queue processes them, so they can merge in separate
+  groups.
+- `gh pr merge` cannot merge a stack. Use `gh stack merge`.
 
 ## Navigation
 
@@ -194,10 +198,10 @@ Removes the stack **grouping** only. It never deletes pull requests or branches.
 count (`gh stack up 3`). Movement clamps at the stack bounds, and merged branches are skipped when
 navigating from an active branch, so `bottom` lands on the lowest *unmerged* branch.
 
-`gh stack switch` is a selection menu with no non-interactive path. Use the commands above instead.
+`gh stack switch` is a selection menu with no non-interactive path. Use the commands above.
 
 All five navigation commands support `--print-path`, as does explicit-target `checkout`. Success
-writes only an absolute raw path and newline to stdout; diagnostics go to stderr and errors leave
+writes only an absolute raw path and a newline to stdout. Diagnostics go to stderr, and errors leave
 stdout empty. Check the exit status before using the path:
 
 ```bash
@@ -213,4 +217,5 @@ gscd() {
 gscd checkout auth
 ```
 
-This is a Bash/Zsh function, not something gh-stack installs. Never use `eval` on path output.
+`gscd` is a Bash or Zsh function that you define yourself. gh-stack does not install it. Pass path
+output to `cd` as shown, and never pass it to `eval`.

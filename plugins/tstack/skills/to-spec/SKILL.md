@@ -6,19 +6,19 @@ metadata:
   upstream: "mattpocock/skills@a496f55 skills/engineering/to-spec"
 ---
 
-This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
+Turn the current conversation and your understanding of the codebase into a spec. Synthesize what you already know, and do not interview the user.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-tstack`.
+When your context lacks the issue tracker or the triage label vocabulary, tell the user to run `/setup-tstack`.
 
 ## Process
 
-1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
+1. If you have not explored the repo yet, explore it to learn the current state of the codebase. Use the project's domain glossary vocabulary throughout the spec. Respect any ADRs in the area you touch.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
+2. Sketch the seams where you will test the feature. Prefer existing seams to new ones. Use the highest seam possible. When you need a new seam, propose it at the highest point you can. Aim for the fewest seams across the codebase, ideally one.
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec with the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label and no other triage.
 
 <spec-template>
 

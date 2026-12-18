@@ -6,7 +6,9 @@ metadata:
   changes: "Tamir's template: Summary, Key changes, Evidence, Testing, Merge Danger; visuals come from show-me."
 ---
 
-Write every PR body with this template, all five sections in this order. The reader is a reviewer who has not opened the diff yet: each line gives them the overview, or a fact they would otherwise have to dig out of the code. Use the domain language from `GLOSSARY.md` when the repo has one.
+Write every PR body with this template, with all five sections in this order. Use the domain language from `GLOSSARY.md` when the repo has one.
+
+The reader is a reviewer who has not opened the diff yet. Each line gives them the overview, or a fact they would otherwise dig out of the code.
 
 ```markdown
 ## Summary
@@ -43,7 +45,9 @@ Steps:
 **Blast Radius:** <short label>. <bullets only if non-obvious>
 ```
 
-The body describes the change as it stands, for the reviewer. Anything still open for the author (a question, a decision, a follow-up to action) goes to the user in chat before the body is written, and is settled there. The template's five sections are the whole body; a Notes, Open items, or To-do section has no place in it.
+The body describes the change as it stands, for the reviewer. Before you write the body, raise anything still open for the author with the user in chat and settle it there. That covers a question, a decision, or a follow-up to action.
+
+The template's five sections are the whole body. Leave out Notes, Open items, and To-do sections.
 
 The PR body is done when every placeholder holds a real value (a fetched ticket link, a permalink at the head commit, a URL that resolves) or its line is gone.
 
@@ -60,19 +64,19 @@ The PR body is done when every placeholder holds a real value (a fetched ticket 
 
 ## Evidence
 
-Required. Proof that the change works as intended.
+Required. Give proof that the change works as intended.
 
-- For a visual change: before and after screenshots or a recording.
-- Otherwise: the observable result, such as the response, log line, or rendered output, before and after. For a bug fix, name the test that failed before and passes now.
+- For a visual change, give before and after screenshots or a recording.
+- Otherwise, give the observable result before and after, such as the response, log line, or rendered output. For a bug fix, name the test that failed before and passes now.
 
 ## Testing
 
-What a reviewer does to see the change for themselves.
+Show what a reviewer does to see the change for themselves.
 
 - **The note:** how the behaviour looks or feels before this PR, then after it.
-- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before writing it.
+- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before you write it.
 
 ## Merge Danger
 
-- **Door:** two-way when a revert fully undoes the change, one-way when it leaves something behind (a migration, a sent message, deleted data, a published contract). Add the revert path in one line.
+- **Door:** two-way when a revert fully undoes the change. One-way when a revert leaves something behind, such as a migration, a sent message, deleted data, or a published contract. Add the revert path in one line.
 - **Blast Radius:** a short label for the widest reach of a failure, such as one page, every consumer of an API, or all mobile layouts. Add bullets only for reach a reviewer would not guess.

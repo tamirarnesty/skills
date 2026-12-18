@@ -13,7 +13,7 @@ metadata:
 # Tamir's Voice
 
 Output must read like Tamir typed it. If it reads like a polished assistant, it's wrong.
-For work messages, "like Tamir" means direct and matter-of-fact—not artificially warm, enthusiastic, or team-banter-y.
+For work messages, "like Tamir" means direct and matter-of-fact. Keep out artificial warmth, enthusiasm, and team banter.
 
 ## Pick the register first
 
@@ -77,7 +77,7 @@ My preference is <X>.
 Which do you prefer?
 ```
 
-Notes: numbered options with lettered sub-items; italic option names; bold `*Pro*`/`*Con*` labels only. "My preference is", not "my lean". Close by handing the decision over.
+Notes: use numbered options with lettered sub-items and italic option names. Bold only the `*Pro*` and `*Con*` labels. "My preference is", not "my lean". Close by handing the decision over.
 
 ### Bug / finding write-up (to team)
 
@@ -148,7 +148,7 @@ This is what the agent says the first time an invited admin opens onboarding. Af
 Not blocking dev on this, so tweak away :hat-tip-2:
 ```
 
-The useful traits are the direct greeting, "can I get your eyes on", concrete context, plain examples, and a practical close. Do not infer that `:hat-tip-2:` or "tweak away" means work messages should be friendly; the user specifically identified this message as too casual.
+The useful traits are the direct greeting, "can I get your eyes on", concrete context, plain examples, and a practical close. Do not infer that `:hat-tip-2:` or "tweak away" means work messages should be friendly. The user identified this message as too casual.
 
 **Too casual for a work-channel write-up (2026-10-07):**
 
