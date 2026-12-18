@@ -1,7 +1,4 @@
-"""Render a pr-score result: read the assessment as JSON on stdin, print the scorecard and the score-record block.
-
-The score is the lowest level among the findings, or 5 with none, so two runs that find the same issues print the same score.
-"""
+"""Render a pr-score result: read the assessment as JSON on stdin, print the scorecard and the score-record block."""
 
 import hashlib
 import json
@@ -17,6 +14,8 @@ LEVELS = {"P0-rethink": 1, "P0": 2, "P1": 3, "P2": 4}
 RECORD_KEYS = ("pr", "repo", "head_sha", "base_sha", "judge", "signals")
 HASHED_KEYS = ("head_sha", "base_sha", "skill_version", "signals", "judge")
 REQUIRED = (*RECORD_KEYS, "verdict", "findings", "ticket_gaps", "acknowledged", "gaps")
+LIST_KEYS = ("findings", "ticket_gaps", "acknowledged", "gaps", "checked")
+OBJECT_KEYS = ("judge", "signals")
 FINDING_KEYS = ("severity", "title", "location", "detail", "fix")
 
 
@@ -25,7 +24,16 @@ def errors(a):
     if missing:
         return missing
     found = [f"{key} must be a full 40-character lowercase hex SHA, got {a[key]!r}" for key in ("head_sha", "base_sha") if not SHA.fullmatch(str(a[key]))]
+    found += [f"{key} must be a list of strings" for key in LIST_KEYS if key != "findings" and key in a and not (isinstance(a[key], list) and all(isinstance(item, str) for item in a[key]))]
+    found += [f"{key} must be an object" for key in OBJECT_KEYS if not isinstance(a[key], dict)]
+    if not isinstance(a["pr"], int) or isinstance(a["pr"], bool):
+        found.append(f"pr must be an integer, got {a['pr']!r}")
+    if not isinstance(a["findings"], list):
+        return [*found, "findings must be a list"]
     for i, f in enumerate(a["findings"]):
+        if not isinstance(f, dict):
+            found.append(f"findings[{i}] must be an object")
+            continue
         found += [f"findings[{i}] missing {key}" for key in FINDING_KEYS if not f.get(key)]
         if f.get("severity") and f["severity"] not in LEVELS:
             found.append(f"findings[{i}].severity must be one of {', '.join(LEVELS)}, got {f['severity']!r}")
@@ -43,9 +51,9 @@ def skill_version():
     return f"{json.loads(MANIFEST.read_text())['version']}+files.{digest.hexdigest()}"
 
 
-def section(label, items, empty=None):
+def section(label, items):
     if not items:
-        return [f"{label}: {empty}", ""] if empty else []
+        return []
     return [f"{label}:", *[f"- {item}" for item in items], ""]
 
 
@@ -53,7 +61,7 @@ def scorecard(a, findings, value):
     lines = [f"## Confidence Score: {value}/5", "", a["verdict"], "", "## Findings", ""]
     for n, f in enumerate(findings, 1):
         lines += [
-            f"{n}. **{f['severity'].removesuffix('-rethink')}**: **{f['title']}** (`{f['location']}`)",
+            f"{n}. **{f['severity']}**: **{f['title']}** (`{f['location']}`)",
             "   <details><summary>Detail and suggested fix</summary>",
             "",
             f"   {f['detail']}",
@@ -64,7 +72,7 @@ def scorecard(a, findings, value):
         ]
     if not findings:
         lines += section("**What we checked**", a["checked"])
-    lines += section("Ticket gaps", a["ticket_gaps"], empty="none")
+    lines += section("Ticket gaps", a["ticket_gaps"]) or ["Ticket gaps: none", ""]
     lines += section("Acknowledged by the author", a["acknowledged"])
     if a["gaps"]:
         lines += ["<details><summary>Gaps</summary>", "", *[f"- {g}" for g in a["gaps"]], "", "</details>", ""]

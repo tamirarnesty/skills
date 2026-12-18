@@ -50,6 +50,6 @@ EOF
 - With no findings, `checked` holds 2–3 claims, each followed by its evidence: "`poetry check --lock` passes at head: exit 0, 'All set!'".
 - `gaps` lists every evidence gap from step 1.
 
-The script scores from the worst severity, from 1 for P0-rethink to 4 for P2, and 5 with no findings.
+The script scores from the worst severity.
 
 Done when the script's output is the last thing in your reply, pasted unchanged. When the script exits non-zero, fix every input it lists and rerun it. To change the score, change a finding, never the output.

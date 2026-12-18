@@ -1,7 +1,5 @@
 # Simplicity brief
 
-Read the diff and commit log from the `diff.patch` and `log.txt` paths in your prompt, never from a fresh `git diff` or `git log`. Read any full file at head with `git show <head>:<path>`.
-
 Find code a reviewer would ask to be simpler. For each finding, name the existing thing to use instead.
 
 ## 1. Search for precedent first

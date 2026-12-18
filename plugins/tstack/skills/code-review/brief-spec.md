@@ -1,7 +1,5 @@
 # Spec brief
 
-Read the diff and commit log from the `diff.patch` and `log.txt` paths in your prompt, never from a fresh `git diff` or `git log`. Read any full file at head with `git show <head>:<path>`.
-
 Review the diff against the spec. Report:
 
 - **Missing**: requirements the spec asks for that are absent or partial.

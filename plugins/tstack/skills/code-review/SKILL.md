@@ -3,9 +3,7 @@ name: code-review
 description: "Review a PR, branch, or local diff for Standards, Spec, and Simplicity in parallel sub-agents, then report the issues with root-cause fixes and next steps. Use when the user asks to review a PR (URL or number), a branch, local changes, or \"review since X\"."
 metadata:
   upstream: "mattpocock/skills@a496f55 skills/engineering/code-review"
-  changes:
-    - "Adds the Simplicity axis and the context system; verifies every finding and existing PR comment against code, upstream services, neighbouring PRs, and recorded decisions before reporting; reports issues with reach labels and root-cause fixes, smaller fixes, disproved claims, and next steps; stacked-PR fixed point; briefs disclosed to sibling files."
-    - "technical-writing pass on prose"
+  changes: "Adds the Simplicity axis and the context system; verifies every finding and existing PR comment against code, upstream services, neighbouring PRs, and recorded decisions before reporting; reports issues with reach labels and root-cause fixes, smaller fixes, disproved claims, and next steps; stacked-PR fixed point; briefs disclosed to sibling files."
 ---
 
 Review the diff between the PR's head and a **fixed point** along three axes. Run each axis in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor) so no axis masks another:
@@ -24,16 +22,16 @@ For a PR URL or number, the fixed point is the PR's base, from `gh pr view <pr> 
 
 Review the PR's head. Check it out, or read files with `git show <head>:<path>`.
 
-Write the diff and log once, into a review folder outside the repo named for the head SHA. Every sub-agent reads these two files, so each review fetches the diff once:
+Write the diff and log once, into a review folder outside the repo named for the fixed-point and head SHAs. Every sub-agent reads these two files, so each review fetches the diff once:
 
 ```sh
-dir="${TMPDIR:-/tmp}/code-review-$(git rev-parse <head>)"
+dir="${TMPDIR:-/tmp}/code-review-$(git rev-parse <fixed-point>)-$(git rev-parse <head>)"
 mkdir -p "$dir"
 git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 ```
 
-A rerun at the same head rewrites the same files, so leave the folder in place after the review. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty.
+A rerun at the same fixed point and head rewrites the same files, so leave the folder in place after the review. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty.
 
 ## 2. Gather the sources
 
@@ -56,7 +54,7 @@ Done when you have collected each source or recorded it as absent.
 Issue all three sub-agent calls in one batch. Wait for every report. Each prompt holds:
 
 1. The head SHA.
-2. The absolute paths of `diff.patch` and `log.txt` from step 1.
+2. The absolute paths of `diff.patch` and `log.txt` from step 1, with the instruction to read the diff and log from those files, never from a fresh `git diff` or `git log`, and to read files at head with `git show <head>:<path>`.
 3. The axis's sources from step 2.
 4. The instruction to read its brief, with the brief's absolute path.
 
@@ -72,9 +70,7 @@ Done when every launched axis has returned its report.
 
 Merge the axis findings and the gathered review comments into one list of claims. Merge claims that share a root cause into one. Check each claim in its own sub-agent (`Agent` in Claude Code, `Task` in Cursor), or check all of them in one batched sub-agent.
 
-Each prompt holds the head SHA and the paths of `diff.patch` and `log.txt`.
-
-The prompt tells the sub-agent to read the diff and log from those files, never from a fresh `git diff` or `git log`. It also tells the sub-agent to read files at head with `git show <head>:<path>`.
+Each prompt holds the head SHA, the paths, and the instruction from step 3's item 2.
 
 Check each claim for:
 

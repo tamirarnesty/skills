@@ -1,6 +1,6 @@
 # Gather PR evidence
 
-Ground every claim in evidence read or run here. Reuse earlier evidence only when a prior `score-record` recorded it at the current `head_sha`. Evidence that exists only in conversation state does not count, so gather it again. `pr-walkthrough` reuses evidence gathered at the same `head_sha`. Print the current `head_sha` and the inputs you read: tickets, the diff and files, and the checks you ran.
+Ground every claim in evidence read or run here. Reuse earlier evidence only when a prior `score-record` recorded it at the current `head_sha`. Evidence that exists only in conversation state does not count, so gather it again. Print the current `head_sha` and the inputs you read: tickets, the diff and files, and the checks you ran.
 
 Done when each item below is complete or recorded as a **gap**. A gap is an inspection you attempted and could not complete, quoted with its error, such as an inaccessible link, a truncated diff, or a failed command. Work you skipped is unfinished, not a gap.
 
