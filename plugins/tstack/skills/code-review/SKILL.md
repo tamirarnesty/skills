@@ -12,7 +12,7 @@ Review the diff between the PR's head and a **fixed point** along three axes. Ru
 - **Spec**: does it do what the ticket asked?
 - **Simplicity**: is it the least code in the most familiar shape, reusing what already exists?
 
-Then verify every finding and every comment already on the PR. Each step writes its results as files in the review folder, and [`report.py`](report.py) renders the final report from them. It refuses while anything is unverified or skipped.
+Then verify every finding and every comment already on the PR. Each step writes its results as files in the review folder, and [`report.py`](report.py) renders the final report from them. It refuses while anything is unverified, skipped, too long, or has code outside backticks.
 
 ## 1. Pin the fixed point
 
@@ -26,6 +26,7 @@ Write the diff and log once, into a hidden review folder in the working director
 
 ```sh
 dir=".code-review-$(git rev-parse --short <fixed-point>)-$(git rev-parse --short <head>)"
+rm -rf .code-review-*
 mkdir -p "$dir" && printf '*\n' > "$dir/.gitignore"
 git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
@@ -33,7 +34,7 @@ git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 
 Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short fixed-point sha>", "head": "<short head sha>", "pushed": <true when head is on the remote>}`.
 
-When the folder already exists, an earlier run crashed: delete it first so no stale claims or retry count carry over. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
+The `rm` clears every earlier review folder, so only this review's files remain. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
 
 ## 2. Gather the sources
 
@@ -49,7 +50,7 @@ When the folder already exists, an earlier run crashed: delete it first so no st
 - **Neighbours**: for a stacked PR, the PRs above it. Note how they use this diff and which later fixes touch it.
 - **Precedent inputs**: the repo's GitHub org (`gh repo view --json owner`) and its dependency manifests, such as `package.json`, `pyproject.toml`, and `mix.exs`.
 
-Record each source you could not reach in `$dir/checks.json` as `{"name", "status": "blocked", "attempt", "error"}`: what you tried and the error it returned. Done when you have collected each source or recorded it as blocked.
+Record each source you could not reach in `$dir/checks.json` as `{"name", "status": "blocked", "attempt", "error"}`: what you tried and the error it returned, in 12 words or fewer. Done when you have collected each source or recorded it as blocked.
 
 ## 3. Run the three axes in parallel
 
@@ -73,26 +74,34 @@ Done when `axis-standards.json`, `axis-spec.json`, and `axis-simplicity.json` ex
 
 The claims are every axis claim (`standards:1` is the first claim in `axis-standards.json`) and every PR comment (`comment:1` is the first in `comments.json`). Merge claims that share a root cause. Check them in sub-agents (`Agent` in Claude Code, `Task` in Cursor), one per claim or one batch. Each prompt holds the head SHA, the paths, and the instruction from step 3's item 2.
 
-For each merged claim, read the code at head, the neighbouring PRs, and the source of any upstream service it depends on (`gh` when it is not cloned). Write `$dir/claims/<n>.json`, numbered in the order to fix them:
+For each merged claim, read the code at head, the neighbouring PRs, and the source of any upstream service it depends on (`gh` when it is not cloned). Write `$dir/claims/<n>.json`, numbered in the order to fix them. The report shows only the short fields, so a reader takes in each claim at a glance. `detail` holds everything else, for when the user asks.
 
 - `from`: the claim references it covers, such as `["spec:1", "comment:2"]`.
-- `title`, `file`, `line`, and for a finding `tag` and `body`. The tag names the kind of problem: a smell, a Simplicity lens, or the rule broken.
-- `evidence`: `[{"file", "line", "note"}]` at head, or `{"url", "note"}` for code outside the repo.
+- `title` (10 words at most), `file`, `line`.
+- `tag`: one of `TAGS` in `report.py`. The Spec, Standards, and Simplicity briefs name theirs. `Bug` covers a defect none of them fits.
+- `detail`: the full reasoning, line lists, and alternatives. Never shown in the report.
+- `evidence`: `[{"file", "line", "note"}]` at head, or `{"url", "note"}` for code outside the repo. Each note is 15 words at most.
 - `verdict`, with its fields:
-  - `finding`, a change the PR needs: `reach` (`reachable` with a `reach_path`, `edge-only`, or `hypothetical`), `belongs_in` (this PR, or the PR in the stack), and `fix`. The fix changes the source of the problem: `{"kind": "direct", "text"}`, or `{"kind": "redesign", "chosen", "rejected"}` naming the design to adopt and the option set aside. Add `reverses` when the fix would undo a recorded context-system decision.
-  - `smaller`: `fix` as `{"kind": "direct", "text"}`.
+  - `finding`, a change the PR needs: `why` (one sentence, 30 words at most), `reach` (`reachable` with a `reach_path` of 12 words at most, `edge-only`, or `hypothetical`), `belongs_in` (8 words at most), and `fix`. The fix changes the source of the problem: `{"kind": "direct", "text"}`, or `{"kind": "redesign", "chosen", "rejected"}`, each 25 words at most and `rejected` 20. Add `reverses` when the fix would undo a recorded context-system decision.
+  - `smaller`: `priority` (`required`, `should`, `nit`, or `optional`) and `fix` as `{"kind": "direct", "text"}`, one instruction of 20 words at most. A claim that needs no change is `disproved`, not a smaller fix.
   - `disproved`: the evidence is what disproves it.
 
-Run the repo's lint and the tests for the changed files through the project's scripts. Append each to `checks.json` as `{"name", "command", "exit_code", "result"}`.
+Put every identifier, path, `file:line`, command, and flag in backticks in every field except `detail`.
+
+Run the repo's lint and the tests for the changed files through the project's scripts. Append each to `checks.json` as `{"name", "category", "command", "exit_code"}`, with `category` one of `lint`, `tests`, `typecheck`, or `build`. Lint and tests are required. Record one you cannot run as blocked.
 
 Done when every claim reference sits in a `claims/` file and every check is in `checks.json`.
 
 ## 5. Render the report
 
-Write `$dir/summary.txt`: one sentence on why the review reached its verdict. When principles shaped the review, write `$dir/principles.json` as `[{"name", "choice"}]`.
+Write `$dir/summary.txt`: one sentence of 30 words at most on why the review reached its verdict. When principles shaped the review, write `$dir/principles.json` as `[{"name", "choice"}]`, each choice 8 words at most.
 
 Run `python3 <this skill's folder>/report.py "$dir"` from the repo. When it exits 1, close each gap it lists and run it again. After two failed runs it renders the report as **Review incomplete** with the gaps listed.
 
-Once it renders, it deletes the review folder itself. Send its output as your final message, unchanged, with nothing before or after it.
+Send its output as your final message, unchanged, with nothing before or after it. The script keeps `report.md` and the `claims/` files and deletes the bulky diff.
 
 Done when the report is sent.
+
+## Follow-up questions
+
+When the user asks about a finding, smaller fix, or disproved claim, read its `claims/<n>.json` in the review folder and answer from `detail` and `evidence`.

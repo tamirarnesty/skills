@@ -22,6 +22,6 @@ Before you judge anything:
 
 ## 3. Report
 
-Give each finding as the lens, `file:line`, the issue, and the replacement. Keep the report under 400 words.
+Give each finding as the lens, `file:line`, the issue, and the replacement. Tag it `Simpler shape`, `Hand-rolled`, `Low-value test`, or `Comment`. Keep the report under 400 words.
 
 End with a **Searched** line. List each org and context-system search you ran and what it turned up. The report is done when that line is present and every changed file has been through all four lenses.

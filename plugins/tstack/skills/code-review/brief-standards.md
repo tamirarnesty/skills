@@ -7,7 +7,7 @@ Report per file and hunk:
 - **Violations**: each place the diff breaks a documented standard or a recorded preference. Cite the rule by file and rule, or by the note it came from. These can be hard violations.
 - **Smells**: each baseline smell you see, named and with the hunk quoted. A smell is always a judgement call ("possible Feature Envy"). When a documented standard endorses what the baseline would flag, the standard wins. Drop the smell.
 
-Report only what tooling does not already enforce. Give `file:line` for every finding. Keep the report under 400 words. The report is done when you have checked every changed file against every rule and smell.
+Tag a violation `Standard` and a smell with its name from the baseline. Report only what tooling does not already enforce. Give `file:line` for every finding. Keep the report under 400 words. The report is done when you have checked every changed file against every rule and smell.
 
 ## Smell baseline
 
