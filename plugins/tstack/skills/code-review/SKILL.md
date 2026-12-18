@@ -22,16 +22,16 @@ For a PR URL or number, the fixed point is the PR's base, from `gh pr view <pr> 
 
 Review the PR's head. Check it out, or read files with `git show <head>:<path>`.
 
-Write the diff and log once, into a review folder outside the repo named for the fixed-point and head SHAs. Every sub-agent reads these two files, so each review fetches the diff once:
+Write the diff and log once, into a hidden review folder in the working directory named for the fixed-point and head SHAs. A session may always write there, unlike `/tmp`, and the folder's own `.gitignore` keeps git from seeing it. Every sub-agent reads these two files, so each review fetches the diff once:
 
 ```sh
-dir="${TMPDIR:-/tmp}/code-review-$(git rev-parse <fixed-point>)-$(git rev-parse <head>)"
-mkdir -p "$dir"
+dir=".code-review-$(git rev-parse --short <fixed-point>)-$(git rev-parse --short <head>)"
+mkdir -p "$dir" && printf '*\n' > "$dir/.gitignore"
 git diff <fixed-point>...<head> > "$dir/diff.patch"
 git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 ```
 
-A rerun at the same fixed point and head rewrites the same files, so leave the folder in place after the review. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty.
+A rerun at the same fixed point and head rewrites the same files. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves and `diff.patch` is non-empty.
 
 ## 2. Gather the sources
 
@@ -116,4 +116,6 @@ An issue merged from several findings lists each tag. A smaller fix carries its 
 
 Each fix changes the source of the problem, which is the design, type, or shared code that lets it happen. When several issues share one source, the next steps fix it once.
 
-Done when every claim sits in Issues, Smaller fixes, or Disproved, and the next steps tell the user what to do next.
+Then delete the review folder from step 1 by its full name, since `$dir` does not outlive the shell that set it: `rm -rf .code-review-<fixed-point-sha>-<head-sha>`.
+
+Done when every claim sits in Issues, Smaller fixes, or Disproved, the next steps tell the user what to do next, and the review folder is gone.
