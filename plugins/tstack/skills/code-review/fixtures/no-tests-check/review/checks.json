@@ -1,0 +1,9 @@
+[
+  {
+    "name": "ruff",
+    "category": "lint",
+    "command": "ruff check",
+    "exit_code": 0,
+    "result": "clean"
+  }
+]

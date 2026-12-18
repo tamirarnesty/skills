@@ -1,0 +1,22 @@
+{
+  "from": [
+    "standards:1"
+  ],
+  "verdict": "smaller",
+  "title": "Unused fmt parameter",
+  "tag": "Speculative Generality",
+  "file": "api/export.py",
+  "line": 12,
+  "detail": "Never read in the body.",
+  "evidence": [
+    {
+      "file": "api/export.py",
+      "line": 12,
+      "note": "`fmt` is never read"
+    }
+  ],
+  "fix": {
+    "kind": "direct",
+    "text": "Drop the unused `fmt` parameter."
+  }
+}

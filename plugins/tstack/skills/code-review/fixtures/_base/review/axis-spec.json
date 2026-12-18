@@ -3,7 +3,7 @@
   "claims": [
     {
       "title": "Export loads the whole notebook into memory",
-      "tag": "Performance",
+      "tag": "Wrong",
       "file": "api/export.py",
       "line": 31,
       "body": "..."

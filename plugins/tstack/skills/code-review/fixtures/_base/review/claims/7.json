@@ -1,0 +1,23 @@
+{
+  "from": [
+    "standards:2"
+  ],
+  "verdict": "smaller",
+  "priority": "nit",
+  "title": "Comment restates the route",
+  "tag": "Comment",
+  "file": "docs/API.md",
+  "line": 9,
+  "detail": "Deletion test: nothing lost.",
+  "evidence": [
+    {
+      "file": "docs/API.md",
+      "line": 9,
+      "note": "repeats the heading"
+    }
+  ],
+  "fix": {
+    "kind": "direct",
+    "text": "Delete the line restating the route."
+  }
+}

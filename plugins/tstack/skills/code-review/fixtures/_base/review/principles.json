@@ -1,7 +1,7 @@
 [
   {
     "name": "Fix Root Causes",
-    "choice": "header built from the model, not a try/except"
+    "choice": "header built from the model"
   },
   {
     "name": "Laziness Protocol",

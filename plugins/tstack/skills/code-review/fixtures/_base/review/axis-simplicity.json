@@ -1,4 +1,12 @@
 {
   "status": "ran",
-  "claims": []
+  "claims": [
+    {
+      "title": "`all()` hides archived notes",
+      "tag": "Mysterious Name",
+      "file": "models/notes.py",
+      "line": 20,
+      "body": "..."
+    }
+  ]
 }

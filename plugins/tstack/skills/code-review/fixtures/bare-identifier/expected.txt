@@ -1,0 +1,2 @@
+Not ready (attempt 1 of 2). Fix each gap, then rerun:
+- claims/2.json why: put code in backticks: cleanup.ts:185, scratchDirFor, SDKBackgroundTasksChangedMessage, forget(), cleanup.ts, sessions.forget, --force

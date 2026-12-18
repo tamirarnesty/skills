@@ -6,6 +6,7 @@
   "title": "Export skips archived notes",
   "file": "api/export.py",
   "line": 33,
+  "detail": "The query has no archived filter.",
   "evidence": [
     {
       "file": "models/notes.py",

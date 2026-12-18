@@ -1,8 +1,8 @@
 **Merge after smaller fixes.** `example/notes-api` #42 · `a1b2c3d`...`d4e5f6a`
-The export endpoint is correct; one parameter is unused.
+The export endpoint is correct; four small cleanups remain.
 
-**Checked:** Standards ✓ · Spec ✓ · Simplicity ✓ · 1 claim verified · tests ✓ `pytest` 412 passed · lint ✓ `ruff check` clean
-**Not checked:** none
+**Checked:** Standards · Spec · Simplicity · Claims · Lint · Tests
+**Not checked:** ticket NOTES-118 (no Jira connector in this session)
 
 ## Findings
 
@@ -10,7 +10,10 @@ No major issues found.
 
 ## Smaller fixes
 
-- [`api/export.py:12`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L12) · Dead code: drop the unused `fmt` parameter.
+- **required** · [`api/export.py:58`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L58) · Standard: return `404` for an unknown notebook.
+- **should** · [`api/export.py:12`](https://github.com/example/notes-api/blob/d4e5f6a/api/export.py#L12) · Speculative Generality: drop the unused `fmt` parameter.
+- **nit** · [`docs/API.md:9`](https://github.com/example/notes-api/blob/d4e5f6a/docs/API.md#L9) · Comment: delete the line restating the route.
+- **optional** · [`models/notes.py:20`](https://github.com/example/notes-api/blob/d4e5f6a/models/notes.py#L20) · Mysterious Name: rename `all()` to `all_including_archived()`.
 
 ## Disproved
 
@@ -18,6 +21,6 @@ None.
 
 ## Next steps
 
-1. **Fix directly:** the smaller fix.
+1. **Fix directly:** the 4 smaller fixes.
 
 Want me to make the smaller fixes now?

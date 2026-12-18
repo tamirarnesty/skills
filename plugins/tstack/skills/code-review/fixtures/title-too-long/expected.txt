@@ -1,0 +1,2 @@
+Not ready (attempt 1 of 2). Fix each gap, then rerun:
+- claims/2.json title: 15 words, at most 10; move the rest to detail

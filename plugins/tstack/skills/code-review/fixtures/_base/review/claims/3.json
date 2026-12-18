@@ -3,19 +3,21 @@
     "standards:1"
   ],
   "verdict": "smaller",
+  "priority": "should",
   "title": "Unused fmt parameter",
-  "tag": "Dead code",
+  "tag": "Speculative Generality",
   "file": "api/export.py",
   "line": 12,
+  "detail": "Never read in the body.",
   "evidence": [
     {
       "file": "api/export.py",
       "line": 12,
-      "note": "fmt is never read"
+      "note": "`fmt` is never read"
     }
   ],
   "fix": {
     "kind": "direct",
-    "text": "drop the unused `fmt` parameter."
+    "text": "Drop the unused `fmt` parameter."
   }
 }

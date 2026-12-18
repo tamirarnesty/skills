@@ -3,10 +3,24 @@
   "claims": [
     {
       "title": "Unused fmt parameter",
-      "tag": "Dead code",
+      "tag": "Speculative Generality",
       "file": "api/export.py",
       "line": 12,
-      "body": "fmt is never read."
+      "body": "..."
+    },
+    {
+      "title": "Comment restates the route",
+      "tag": "Comment",
+      "file": "docs/API.md",
+      "line": 9,
+      "body": "..."
+    },
+    {
+      "title": "Unknown notebook returns 200",
+      "tag": "Standard",
+      "file": "api/export.py",
+      "line": 58,
+      "body": "..."
     }
   ]
 }

@@ -3,16 +3,17 @@
     "comment:1"
   ],
   "verdict": "finding",
-  "title": "Empty notebook returns 500",
-  "tag": "Missing test",
+  "title": "Empty notebook export returns 500",
+  "tag": "Bug",
   "file": "api/export.py",
   "line": 44,
-  "body": "`rows[0].keys()` raises `IndexError` when there are no notes.",
+  "why": "`rows[0].keys()` raises `IndexError` when a notebook has no notes.",
+  "detail": "Confirmed with a local request at head.",
   "evidence": [
     {
       "file": "api/export.py",
       "line": 44,
-      "note": "rows[0] on an empty list"
+      "note": "`rows[0]` on an empty list"
     }
   ],
   "reach": "reachable",
@@ -20,6 +21,6 @@
   "belongs_in": "this PR",
   "fix": {
     "kind": "direct",
-    "text": "Write the header from `Note.__fields__`, and add `test_export_empty_notebook`."
+    "text": "Build the header from `Note.__fields__` and add `test_export_empty_notebook`."
   }
 }
