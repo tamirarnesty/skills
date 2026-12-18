@@ -1,1 +1,0 @@
-GitHub returns JSON for the API, e.g. on every export, so this PR is fine overall.

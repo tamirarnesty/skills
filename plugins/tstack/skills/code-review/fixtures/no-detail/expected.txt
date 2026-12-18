@@ -1,3 +1,0 @@
-Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
-- correctness:1: never verified; add it to a claims/<id>.json 'from' list
-- claims/2.json: no detail

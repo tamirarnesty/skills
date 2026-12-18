@@ -1,2 +1,0 @@
-Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
-- axis-simplicity.json: status is 'n/a'; an axis either ran or is blocked

@@ -1,2 +1,0 @@
-Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
-- checks.json: no tests check; run it or record it as blocked

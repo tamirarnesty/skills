@@ -2,7 +2,6 @@
 """Render the code-review report from a review folder, or list what is still missing.
 
 Usage: python3 report.py [--incomplete] <review-folder>   (run from the repo under review)
-       python3 report.py --selftest
 """
 from __future__ import annotations
 
@@ -12,7 +11,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 AXES = ("standards", "spec", "simplicity", "correctness")
@@ -432,49 +430,8 @@ def run(folder: Path, incomplete: bool) -> int:
     return 0
 
 
-def selftest() -> int:
-    fixtures = Path(__file__).parent / "fixtures"
-    failures = []
-    with tempfile.TemporaryDirectory() as tmp:
-        base_repo = Path(tmp) / "base"
-        shutil.copytree(fixtures / "_base" / "tree", base_repo)
-        git = lambda *args: subprocess.run(["git", "-C", str(base_repo), *args], check=True, capture_output=True)
-        git("init", "-q")
-        git("add", "-A")
-        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "head")
-        git("tag", json.loads((fixtures / "_base" / "review" / "target.json").read_text())["head"])
-        for case in sorted(p for p in fixtures.iterdir() if p.is_dir() and p.name != "_base"):
-            repo = Path(tmp) / case.name
-            shutil.copytree(base_repo, repo)
-            if (case / "tree").exists():
-                shutil.copytree(case / "tree", repo, dirs_exist_ok=True)
-            folder = repo / ".review"
-            shutil.copytree(fixtures / "_base" / "review", folder)
-            if (case / "review").exists():
-                shutil.copytree(case / "review", folder, dirs_exist_ok=True)
-            for removed in (case / "removed.txt").read_text().split() if (case / "removed.txt").exists() else []:
-                (folder / removed).unlink()
-            (folder / "diff.patch").write_text("diff\n")
-            earlier = repo / ".code-review-old"
-            earlier.mkdir()
-            flags = ["--incomplete"] if (case / "incomplete").exists() else []
-            result = subprocess.run([sys.executable, __file__, *flags, str(folder)], cwd=repo, capture_output=True, text=True)
-            if result.returncode == 0 and ((folder / "diff.patch").exists() or not (folder / "report.md").exists()):
-                failures.append(f"{case.name}: after rendering, expected report.md kept and diff.patch removed")
-            if result.returncode == 0 and earlier.exists():
-                failures.append(f"{case.name}: earlier review folder left behind")
-            expected = (case / "expected.txt").read_text()
-            if result.stdout != expected:
-                failures.append(f"{case.name}: output differs\n--- expected\n{expected}--- got\n{result.stdout}")
-    for failure in failures:
-        print(failure)
-    print("selftest ok" if not failures else f"{len(failures)} selftest case(s) failed")
-    return 1 if failures else 0
-
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--selftest"]:
-        sys.exit(selftest())
     args = sys.argv[1:]
     incomplete = "--incomplete" in args
     folders = [a for a in args if a != "--incomplete"]

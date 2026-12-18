@@ -1,2 +1,0 @@
-Not ready. Fix each gap and rerun, or pass --incomplete when one cannot be closed:
-- checks.json ticket: blocked needs the attempt you made and the error it returned

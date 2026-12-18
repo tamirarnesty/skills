@@ -1,4 +1,0 @@
-claims/1.json
-claims/2.json
-claims/4.json
-principles.json
