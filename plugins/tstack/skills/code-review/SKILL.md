@@ -33,7 +33,7 @@ git log <fixed-point>..<head> --oneline > "$dir/log.txt"
 
 Write `$dir/target.json`: `{"repo": "<owner>/<name>", "pr": <number or null>, "base": "<short fixed-point sha>", "head": "<short head sha>", "pushed": <true when head is on the remote>}`.
 
-A rerun at the same fixed point and head rewrites the same files. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
+When the folder already exists, an earlier run crashed: delete it first so no stale claims or retry count carry over. With neither a fixed point nor a PR given, ask the user for one. Done when `git rev-parse <fixed-point>` resolves, `diff.patch` is non-empty, and `target.json` exists.
 
 ## 2. Gather the sources
 
@@ -93,6 +93,6 @@ Write `$dir/summary.txt`: one sentence on why the review reached its verdict. Wh
 
 Run `python3 <this skill's folder>/report.py "$dir"` from the repo. When it exits 1, close each gap it lists and run it again. After two failed runs it renders the report as **Review incomplete** with the gaps listed.
 
-Send its output as your final message, unchanged, with nothing before or after it. Then delete the review folder by its full name, since `$dir` does not outlive the shell that set it: `rm -rf .code-review-<fixed-point-sha>-<head-sha>`.
+Once it renders, it deletes the review folder itself. Send its output as your final message, unchanged, with nothing before or after it.
 
-Done when the report is sent and the review folder is gone.
+Done when the report is sent.

@@ -88,8 +88,7 @@ class Review:
                 continue
             status = axis.get("status")
             if status == "blocked":
-                if not (axis.get("attempt") and axis.get("error")):
-                    self.gaps.append(f"axis-{name}.json: blocked needs the attempt you made and the error it returned")
+                self._check_blocked(f"axis-{name}.json", axis)
             elif status != "ran":
                 self.gaps.append(f"axis-{name}.json: status is {status!r}; an axis either ran or is blocked")
 
@@ -97,10 +96,13 @@ class Review:
         for check in self.checks:
             name = check.get("name", "?")
             if check.get("status") == "blocked":
-                if not (check.get("attempt") and check.get("error")):
-                    self.gaps.append(f"checks.json {name}: blocked needs the attempt you made and the error it returned")
+                self._check_blocked(f"checks.json {name}", check)
             elif not (check.get("command") and isinstance(check.get("exit_code"), int) and check.get("result")):
                 self.gaps.append(f"checks.json {name}: needs command, exit_code, and result, or status blocked")
+
+    def _check_blocked(self, where: str, item: dict):
+        if not (item.get("attempt") and item.get("error")):
+            self.gaps.append(f"{where}: blocked needs the attempt you made and the error it returned")
 
     def _check_coverage(self):
         expected = set()
@@ -164,16 +166,16 @@ class Review:
         return None
 
     def verdict(self, incomplete: bool) -> str:
-        findings = self.of("finding")
+        findings = self.complete_claims("finding")
         if incomplete:
             return "incomplete"
         if any(c["fix"]["kind"] == "redesign" for c in findings):
             return "redesign"
         if findings:
             return "changes"
-        return "smaller" if self.of("smaller") else "ready"
+        return "smaller" if self.complete_claims("smaller") else "ready"
 
-    def of(self, verdict: str) -> list[dict]:
+    def complete_claims(self, verdict: str) -> list[dict]:
         return [c for c in self.claims if c.get("verdict") == verdict and self._complete(c)]
 
     def _complete(self, claim: dict) -> bool:
@@ -203,7 +205,7 @@ def render(review: Review, incomplete: bool) -> str:
         out += ["", "**Gaps:**", *[f"- {gap}" for gap in review.gaps]]
     out += ["", _checked_line(review), _not_checked_line(review)]
 
-    findings, smaller, disproved = review.of("finding"), review.of("smaller"), review.of("disproved")
+    findings, smaller, disproved = review.complete_claims("finding"), review.complete_claims("smaller"), review.complete_claims("disproved")
     numbers = {claim["id"]: n for n, claim in enumerate(findings, 1)}
     out += ["", "## Findings", ""]
     out += _findings(review, findings) if findings else ["No major issues found."]
@@ -229,7 +231,7 @@ def _checked_line(review: Review) -> str:
     for check in review.checks:
         if check.get("status") != "blocked" and "exit_code" in check:
             mark = "✓" if check["exit_code"] == 0 else "✗"
-            parts.append(f"{check['name']} {mark} `{check['command']}` {check['result']}")
+            parts.append(f"{check['name']} {mark} `{check['command']}` {_last_line(check['result'])}")
     return "**Checked:** " + " · ".join(parts)
 
 
@@ -271,7 +273,8 @@ def _next_steps(review, findings, smaller, numbers, verdict) -> list[str]:
     for claim in redesigns:
         fix = claim["fix"]
         steps.append(f"**Redesign: {claim['title']}** (Finding {numbers[claim['id']]}). {fix['chosen']} Rejected: {fix['rejected']}")
-    direct = [f"Finding {numbers[c['id']]}" for c in findings if c["fix"]["kind"] == "direct"]
+    direct_numbers = [str(numbers[c["id"]]) for c in findings if c["fix"]["kind"] == "direct"]
+    direct = [("Finding " if len(direct_numbers) == 1 else "Findings ") + _join(direct_numbers)] if direct_numbers else []
     if smaller:
         direct.append("the smaller fix" if len(smaller) == 1 else f"the {len(smaller)} smaller fixes")
     if direct:
@@ -307,6 +310,11 @@ def _evidence_text(review: Review, claim: dict) -> str:
     return f"{item['note']} ({where})."
 
 
+def _last_line(text: str) -> str:
+    lines = [line.strip() for line in str(text).splitlines() if line.strip()]
+    return lines[-1][:80] if lines else ""
+
+
 def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" + ("" if n == 1 else "s")
 
@@ -320,11 +328,13 @@ def run(folder: Path) -> int:
     attempts_path = folder / ATTEMPTS_FILE
     if not review.gaps:
         sys.stdout.write(render(review, incomplete=False))
+        shutil.rmtree(folder)
         return 0
     failed = int(attempts_path.read_text()) + 1 if attempts_path.exists() else 1
     attempts_path.write_text(str(failed))
     if failed > MAX_FAILED_RUNS:
         sys.stdout.write(render(review, incomplete=True))
+        shutil.rmtree(folder)
         return 0
     print(f"Not ready (attempt {failed} of {MAX_FAILED_RUNS}). Fix each gap, then rerun:")
     for gap in review.gaps:
@@ -335,24 +345,25 @@ def run(folder: Path) -> int:
 def selftest() -> int:
     fixtures = Path(__file__).parent / "fixtures"
     failures = []
-    for case in sorted(p for p in fixtures.iterdir() if p.is_dir()):
+    for case in sorted(p for p in fixtures.iterdir() if p.is_dir() and p.name != "_base"):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            shutil.copytree(case / "tree", repo, dirs_exist_ok=True)
+            shutil.copytree(fixtures / "_base" / "tree", repo, dirs_exist_ok=True)
             git = lambda *args: subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
             git("init", "-q")
             git("add", "-A")
             git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "head")
-            target = json.loads((case / "review" / "target.json").read_text())
-            git("tag", target["head"])
             folder = repo / ".review"
-            shutil.copytree(case / "review", folder)
-            runs = int((case / "runs").read_text()) if (case / "runs").exists() else 1
-            for _ in range(runs):
-                result = subprocess.run(
-                    [sys.executable, __file__, str(folder)], cwd=tmp, capture_output=True, text=True
-                )
+            shutil.copytree(fixtures / "_base" / "review", folder)
+            if (case / "review").exists():
+                shutil.copytree(case / "review", folder, dirs_exist_ok=True)
+            for removed in (case / "removed.txt").read_text().split() if (case / "removed.txt").exists() else []:
+                (folder / removed).unlink()
+            git("tag", json.loads((folder / "target.json").read_text())["head"])
+            result = subprocess.run([sys.executable, __file__, str(folder)], cwd=tmp, capture_output=True, text=True)
             expected = (case / "expected.txt").read_text()
+            if result.returncode == 0 and folder.exists():
+                failures.append(f"{case.name}: review folder left behind after rendering")
             if result.stdout != expected:
                 failures.append(f"{case.name}: output differs\n--- expected\n{expected}--- got\n{result.stdout}")
     for failure in failures:
