@@ -1,15 +1,9 @@
 # Standards brief
 
-Review the diff against the repo's documented standards, the user's recorded preferences, and the smell baseline below.
+Review the diff against the repo's documented standards, the user's recorded preferences, and Fowler's code smells. Report only what tooling does not already enforce.
 
-Report per file and hunk:
-
-- **Violations**: each place the diff breaks a documented standard or a recorded preference. Cite the rule by file and rule, or by the note it came from. These can be hard violations.
-- **Smells**: each baseline smell you see, named and with the hunk quoted. A smell is always a judgement call ("possible Feature Envy"). When a documented standard endorses what the baseline would flag, the standard wins. Drop the smell.
-
-Report only what tooling does not already enforce. Give `file:line` for every finding. Keep the report under 400 words. The report is done when you have checked every changed file against every rule and smell.
-
-## Smell baseline
+- **Violations**: a place the diff breaks a documented standard or recorded preference. Cite the rule in `detail`. Tag it `Standard`.
+- **Smells**: a judgement call, tagged with the smell's name. When a documented standard endorses what a smell would flag, the standard wins.
 
 Fowler's code smells (_Refactoring_, ch. 3), each as _what it is_ → _how to fix_:
 
