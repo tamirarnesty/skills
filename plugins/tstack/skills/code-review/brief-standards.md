@@ -2,7 +2,7 @@
 
 Review the diff against the repo's documented standards, the user's recorded preferences, and Fowler's code smells. Report only what tooling does not already enforce.
 
-- **Violations**: a place the diff breaks a documented standard or recorded preference. Cite the rule in `detail`. Tag it `Standard`.
+- **Violations**: a place the diff breaks a documented standard or recorded preference. Quote the rule and the line that breaks it, or drop the claim. Tag it `Standard`.
 - **Smells**: a judgement call, tagged with the smell's name. When a documented standard endorses what a smell would flag, the standard wins.
 
 Fowler's code smells (_Refactoring_, ch. 3), each as _what it is_ → _how to fix_:
