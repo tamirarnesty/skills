@@ -32,8 +32,10 @@ Export works for small notebooks but loads every note into memory and fails on e
 ## Next steps
 
 1. **Redesign: Export loads the whole notebook into memory** (Finding 1). Stream rows with a generator over `notes.iter_batches(500)`. Rejected: a background job that emails the file.
-2. **Fix directly:** Finding 2 and the 4 smaller fixes.
+2. **Fix directly:** Finding 2 and the 2 smaller fixes marked `required` or `should`.
 3. **Re-review** `api/export.py` after the redesign.
+
+The 2 smaller fixes marked `nit` or `optional` can wait.
 
 **Principles applied:** Fix Root Causes (header built from the model) · Laziness Protocol (streaming over a job queue).
 

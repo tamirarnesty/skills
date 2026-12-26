@@ -59,11 +59,15 @@ CASES = {
     "no findings": ([remove("claims/1.json", "claims/2.json", "claims/4.json", "principles.json"), replace("comments.json", []),
                      replace("axis-spec.json", {"status": "ran", "claims": []}), replace("axis-correctness.json", {"status": "ran", "claims": []})],
                     ["**Merge after smaller fixes.**", "No major issues found.", "## Disproved\n\nNone."]),
+    "only advice left": ([remove("claims/1.json", "claims/2.json", "claims/3.json", "claims/4.json", "claims/6.json", "principles.json"), replace("comments.json", []),
+                          replace("axis-spec.json", {"status": "ran", "claims": []}), replace("axis-correctness.json", {"status": "ran", "claims": []}),
+                          replace("axis-standards.json", {"status": "ran", "claims": [{"title": "Comment restates the route"}]}), claim(7, **{"from": ["standards:1"]})],
+                         ["**Ready to merge.**", "- **optional** · ", "Nothing has to change. Merge when CI is green. The 2 smaller fixes marked `nit` or `optional` can wait."]),
     "incomplete flag": ([remove("claims/2.json"), "--incomplete"], ["**Review incomplete.**", "**Gaps:**", "comment:1: never verified"]),
-    "worktree evidence": ([replace("target.json", {**BASE["target.json"], "pr": None, "pushed": False, "worktree": True}), replace("comments.json", []),
+    "worktree evidence": ([replace("target.json", {**BASE["target.json"], "pr": None, "pushed": True, "worktree": True}), replace("comments.json", []),
                            claim(2, **{"from": ["correctness:1"]}), claim(7, evidence=[{"file": "api/new_export.py", "line": 3, "note": "only in the working tree"}]),
                            "untracked:api/new_export.py"],
-                          ["`a1b2c3d`...working tree", "`docs/API.md:9`"]),
+                          ["`a1b2c3d`...working tree", "- **nit** · `docs/API.md:9` · "]),
 }
 
 

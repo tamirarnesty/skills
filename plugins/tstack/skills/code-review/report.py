@@ -25,6 +25,7 @@ TAGS = {
     "Bug",
 }
 PRIORITIES = ("required", "should", "nit", "optional")
+BEFORE_MERGE = ("required", "should")
 CHECK_CATEGORIES = ("lint", "tests", "typecheck", "build")
 REQUIRED_CHECKS = ("lint", "tests")
 
@@ -249,7 +250,7 @@ class Review:
             return "redesign"
         if findings:
             return "changes"
-        return "smaller" if self.complete_claims("smaller") else "ready"
+        return "smaller" if any(_before_merge(c) for c in self.complete_claims("smaller")) else "ready"
 
     def complete_claims(self, verdict: str) -> list[dict]:
         return [c for c in self.claims if c.get("verdict") == verdict and self._complete(c)]
@@ -260,7 +261,7 @@ class Review:
     def link(self, path: str, line: int) -> str:
         label = f"`{path}:{line}`"
         repo, head = self.target.get("repo"), self.target.get("head")
-        if self.target.get("pushed") and repo:
+        if self.target.get("pushed") and repo and not self.target.get("worktree"):
             return f"[{label}](https://github.com/{repo}/blob/{head}/{path}#L{line})"
         return label
 
@@ -374,8 +375,9 @@ def _next_steps(findings, smaller, numbers, verdict) -> list[str]:
         steps.append(f"**Redesign: {claim['title']}** (Finding {numbers[claim['id']]}). {fix['chosen']} Rejected: {fix['rejected']}")
     direct_numbers = [str(numbers[c["id"]]) for c in findings if c["fix"]["kind"] == "direct"]
     direct = [("Finding " if len(direct_numbers) == 1 else "Findings ") + _join(direct_numbers)] if direct_numbers else []
-    if smaller:
-        direct.append("the smaller fix" if len(smaller) == 1 else f"the {len(smaller)} smaller fixes")
+    needed = [c for c in smaller if _before_merge(c)]
+    if needed:
+        direct.append(f"the {_marked(needed)}")
     if direct:
         steps.append(f"**Fix directly:** {_join(direct)}.")
     if redesigns:
@@ -383,9 +385,21 @@ def _next_steps(findings, smaller, numbers, verdict) -> list[str]:
         steps.append(f"**Re-review** {_join([f'`{f}`' for f in files])} after the redesign.")
     if verdict == "incomplete":
         steps.insert(0, "**Close the gaps** listed at the top, then rerun the report.")
+    advice = [c for c in smaller if not _before_merge(c)]
+    if advice:
+        note = f"The {_marked(advice)} can wait."
     if not steps:
-        return ["Nothing to change. Merge when CI is green."]
-    return [f"{n}. {step}" for n, step in enumerate(steps, 1)]
+        return ["Nothing has to change. Merge when CI is green." + (f" {note}" if advice else "")]
+    return [f"{n}. {step}" for n, step in enumerate(steps, 1)] + (["", note] if advice else [])
+
+
+def _before_merge(claim: dict) -> bool:
+    return claim["priority"] in BEFORE_MERGE
+
+
+def _marked(smaller: list[dict]) -> str:
+    fixes = "smaller fix" if len(smaller) == 1 else f"{len(smaller)} smaller fixes"
+    return f"{fixes} marked " + " or ".join(f"`{p}`" for p in PRIORITIES if any(c["priority"] == p for c in smaller))
 
 
 def _sources(review: Review, claim: dict) -> str:

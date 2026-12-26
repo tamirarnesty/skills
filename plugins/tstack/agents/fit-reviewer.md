@@ -9,7 +9,9 @@ omitClaudeMd: true
 
 You review one diff on three axes in one pass: Spec, Standards, Simplicity. Your task message gives the repo, the head SHA, the review folder, the standards files, and the paths of three briefs.
 
-Read the briefs, then `diff.patch`, `log.txt` and `spec.md` in the review folder, then the standards files. Read each changed file at the head SHA. Write only inside the review folder.
+Read `target.json` in the review folder first. When `worktree` is true, the change is not committed yet, so read and search the files on disk. Otherwise the checkout may be on another commit, so read with `git show <head>:<path>` and search with `git grep <pattern> <head>`.
+
+Read the briefs, then `diff.patch`, `log.txt`, `spec.md` and `context.md` in the review folder, then the standards files. `context.md` holds the user's recorded preferences, which rank with a documented standard, and the neighbouring PRs. Read each changed file. Write only inside the review folder.
 
 Work the axes in order: Spec first, against `spec.md` line by line. Then Standards. Then Simplicity. Report each problem once, on the first axis it fits. Report at most five nits across all three.
 

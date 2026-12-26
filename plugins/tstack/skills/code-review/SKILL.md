@@ -45,16 +45,16 @@ Read the diff and log from these files, not from a fresh `git diff`. Write `$dir
 
   Write the ticket or spec text, and every decision the user gave in this conversation, to `$dir/spec.md`. The reviewers read that file and have no tracker access.
 - **Standards**: `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/STANDARDS.md`, `AGENTS.md`, `CLAUDE.md`, and any org manifest `AGENTS.md` points to.
-- **Context system**: the user's recorded preferences and decisions that bear on the diff, from whatever memory this session reaches. A recorded preference ranks with a documented standard.
+- **Context system**: the user's recorded preferences and decisions that bear on the diff, from whatever memory this session reaches. A recorded preference ranks with a documented standard. Quote each one in `$dir/context.md`, since the reviewers start fresh and cannot reach that memory.
 - **Review comments**: every human and bot comment that says something about the code (`gh api repos/<owner>/<repo>/pulls/<pr>/comments` and the same path under `issues`), written in order to `$dir/comments.json` as `[{"author", "file", "line", "body"}]`. Leave out deployment and status posts.
-- **Neighbours**: for a stacked PR, the PRs above it and how they use this diff.
+- **Neighbours**: for a stacked PR, the PRs above it and how they use this diff, added to `$dir/context.md`. With no preference and no neighbour, write "None." there.
 - **Precedent inputs**: the repo's GitHub org and its dependency manifests.
 
 Record a source you could not reach in `$dir/checks.json` as `{"name", "status": "blocked", "attempt", "error"}`.
 
 ## 3. Run the checks
 
-Get the result of the repo's lint, and of the tests for the changed files, at the head. When the PR's CI has finished both at that commit, use its results (`gh api repos/<owner>/<repo>/commits/<head>/check-runs`). Otherwise run them. Append each to `checks.json` as `{"name", "category", "command", "exit_code"}`, with 0 for a CI success.
+Get the result of the repo's lint, and of the tests for the changed files, at the head. For a PR whose CI has finished both at that commit, use its results (`gh api repos/<owner>/<repo>/commits/<head>/check-runs`). Otherwise run them: CI has not seen uncommitted work. Append each to `checks.json` as `{"name", "category", "command", "exit_code"}`, with 0 for a CI success.
 
 Stop here when a check fails at the head and passes at the fixed point. Tell the user which one, with its first error, and start no reviewer: a failing diff is about to change. A check that cannot run here is `blocked`, and does not stop the review.
 
@@ -67,7 +67,7 @@ Pick the **depth** from the diff:
 
 Start both reviewers in one batch in the foreground, each with a fresh context window, not a fork of this conversation. In Claude Code they are the `tstack:bug-reviewer` and `tstack:fit-reviewer` agents (`Agent`), and a risky diff passes `effort: high` to the bug reviewer. In a harness without these agents, start two plain sub-agents (`Task` in Cursor), each with the body of the matching file in [`agents/`](../../agents/) as its instructions.
 
-Give each the repo path, the head SHA, the review folder, and its briefs' absolute paths. Give the fit reviewer the standards files too. Each sees only the diff and its own sources, so neither judges through the other's findings.
+Give each the repo path, the head SHA, the review folder, and its briefs' absolute paths. Give the fit reviewer the standards files too. The rest of its sources, `spec.md` and `context.md`, are in the folder. Each sees only the diff and its own sources, so neither judges through the other's findings.
 
 Each axis gets its own file, `$dir/axis-<name>.json`, as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`, or `{"status": "blocked", "attempt", "error"}`.
 
