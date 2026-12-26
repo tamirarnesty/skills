@@ -62,7 +62,7 @@ Stop here when a check fails at the head and passes at the fixed point. Tell the
 
 Pick the **depth** from the diff:
 
-- **Risky**: it touches sign-in, permissions, money, tenancy, a migration, deletion, or data that two actors can write.
+- **Risky**: a mistake here would expose or lose data, or leave damage that a revert does not undo. Common areas are access control, secrets, data migration, deletion, writes that can overlap, and calls that act on an outside system.
 - **Normal**: everything else.
 
 Start both reviewers in one batch in the foreground, each with a fresh context window, not a fork of this conversation. In Claude Code they are the `tstack:bug-reviewer` and `tstack:fit-reviewer` agents (`Agent`), and a risky diff passes `effort: high` to the bug reviewer. In a harness without these agents, start two plain sub-agents (`Task` in Cursor), each with the body of the matching file in [`agents/`](../../agents/) as its instructions.
@@ -100,8 +100,6 @@ Send its output as your final message, unchanged.
 ## After the report
 
 This skill only reports. The session that wrote the code applies the fixes, in one batch, after the report: every `finding`, and each `smaller` claim marked `required` or `should`. It skips a fix that would change intended behaviour or reach well outside the diff, and says so. Then it reruns the checks.
-
-The Simplicity axis covers reuse, simplification, efficiency and fix depth, so a separate cleanup pass such as `/simplify` repeats it.
 
 One review per head is enough. Review again only when a fix was a redesign. The second review's fixed point is the head the first one read, so it covers only what changed since.
 
