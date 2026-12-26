@@ -19,7 +19,7 @@ Then verify every claim, from the axes and from comments already on the PR. Each
 
 ## 1. Pin the fixed point
 
-The fixed point is what the user named: a SHA, branch, tag, or `HEAD~5`. For a PR, it is the PR's base (`gh pr view <pr> --json baseRefName,headRefName`), which in a stack is the parent PR's head. Run `git fetch`. With neither a fixed point nor a PR, ask the user for one.
+The fixed point is what the user named: a SHA, branch, tag, or `HEAD~5`. For a PR, it is the PR's base (`gh api repos/<owner>/<repo>/pulls/<pr>`), which in a stack is the parent PR's head. Run `git fetch`. With neither a fixed point nor a PR, ask the user for one.
 
 Create the review folder:
 
@@ -46,7 +46,7 @@ Read the diff and log from these files, not from a fresh `git diff`. Write `$dir
   Write the ticket or spec text, and every decision the user gave in this conversation, to `$dir/spec.md`. The reviewers read that file and have no tracker access.
 - **Standards**: `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/STANDARDS.md`, `AGENTS.md`, `CLAUDE.md`, and any org manifest `AGENTS.md` points to.
 - **Context system**: the user's recorded preferences and decisions that bear on the diff, from whatever memory this session reaches. A recorded preference ranks with a documented standard.
-- **Review comments**: every human and bot comment (`gh api repos/<owner>/<repo>/pulls/<pr>/comments` and `gh pr view <pr> --comments`), written in order to `$dir/comments.json` as `[{"author", "file", "line", "body"}]`.
+- **Review comments**: every human and bot comment that says something about the code (`gh api repos/<owner>/<repo>/pulls/<pr>/comments` and the same path under `issues`), written in order to `$dir/comments.json` as `[{"author", "file", "line", "body"}]`. Leave out deployment and status posts.
 - **Neighbours**: for a stacked PR, the PRs above it and how they use this diff.
 - **Precedent inputs**: the repo's GitHub org and its dependency manifests.
 
@@ -54,7 +54,7 @@ Record a source you could not reach in `$dir/checks.json` as `{"name", "status":
 
 ## 3. Run the checks
 
-Run the repo's lint and the tests for the changed files at the head, and append each to `checks.json` as `{"name", "category", "command", "exit_code"}`.
+Get the result of the repo's lint, and of the tests for the changed files, at the head. When the PR's CI has finished both at that commit, use its results (`gh api repos/<owner>/<repo>/commits/<head>/check-runs`). Otherwise run them. Append each to `checks.json` as `{"name", "category", "command", "exit_code"}`, with 0 for a CI success.
 
 Stop here when a check fails at the head and passes at the fixed point. Tell the user which one, with its first error, and start no reviewer: a failing diff is about to change. A check that cannot run here is `blocked`, and does not stop the review.
 
@@ -65,7 +65,7 @@ Pick the **depth** from the diff:
 - **Risky**: it touches sign-in, permissions, money, tenancy, a migration, deletion, or data that two actors can write.
 - **Normal**: everything else.
 
-Start both reviewers in one batch in the foreground, each with a fresh context window, not a fork of this conversation. In Claude Code they are the `tstack:bug-reviewer` and `tstack:fit-reviewer` agents (`Agent`), and a risky diff passes `effort: high` to the bug reviewer. In a harness without these agents, start two plain sub-agents (`Task` in Cursor) with the same briefs.
+Start both reviewers in one batch in the foreground, each with a fresh context window, not a fork of this conversation. In Claude Code they are the `tstack:bug-reviewer` and `tstack:fit-reviewer` agents (`Agent`), and a risky diff passes `effort: high` to the bug reviewer. In a harness without these agents, start two plain sub-agents (`Task` in Cursor), each with the body of the matching file in [`agents/`](../../agents/) as its instructions.
 
 Give each the repo path, the head SHA, the review folder, and its briefs' absolute paths. Give the fit reviewer the standards files too. Each sees only the diff and its own sources, so neither judges through the other's findings.
 
@@ -77,7 +77,7 @@ Every axis claim (`standards:1` is the first in `axis-standards.json`) and every
 
 Split them by what a wrong verdict costs:
 
-- **Claims that could block the merge**: tags `Bug`, `Missing` and `Wrong`, and any comment that reports a bug. Verify these in one foreground `tstack:claim-checker`, started fresh, that gets the claims, the paths, and the head SHA, not the reviewers' reasoning, so the check is independent of whoever raised each claim. With no such claim, start no checker.
+- **Claims that could block the merge**: tags `Bug`, `Missing` and `Wrong`, and any comment that reports a bug. Verify these in one foreground `tstack:claim-checker`, started fresh, that gets the claims, the paths, the head SHA, and the claim shape and limits below, not the reviewers' reasoning, so the check is independent of whoever raised each claim. In a harness without that agent, start one plain sub-agent with the body of [`claim-checker.md`](../../agents/claim-checker.md) as its instructions. With no such claim, start no checker.
 - **The rest**: verify them yourself against the code at head.
 
 For each claim, read the code at head, the neighbouring PRs, and any upstream source it depends on, then write `$dir/claims/<n>.json`, numbered in fix order:
@@ -89,7 +89,7 @@ For each claim, read the code at head, the neighbouring PRs, and any upstream so
   - `smaller`: `priority` (`required`, `should`, `nit`, `optional`) and `fix` as one direct instruction. A claim needing no change is `disproved`. A real bug that was there before the diff is `optional`.
   - `disproved`: the evidence disproves it.
 
-Keep every shown field short, and put code in backticks. Full reasoning goes in `detail`.
+Keep every shown field short, and put code in backticks. `report.py` refuses more words than this: `title` 10, `why` 30, `reach_path` 12, an evidence `note` 15, a finding's `fix` 25, a smaller `fix` 20. Full reasoning goes in `detail`.
 
 ## 6. Render the report
 
