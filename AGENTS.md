@@ -3,6 +3,7 @@
 ## Layout
 
 - Skills live at `plugins/tstack/skills/<name>/SKILL.md`, one level deep; folder name matches skill `name`.
+- Reviewer agents for Claude Code live at `plugins/tstack/agents/<name>.md`. Only the `code-review` skill starts them.
 - First skill from an upstream source: add its license to `THIRD_PARTY_LICENSES.md`.
 - Keep `name` and `description` identical on every manifest under `plugins/tstack` and both root `marketplace.json` files. Keep `version` identical on the four platform `plugin.json` files; bump together. Marketplace entries omit `version`.
 
