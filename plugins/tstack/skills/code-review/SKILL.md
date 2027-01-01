@@ -85,7 +85,7 @@ For each claim, read the code at head, the neighbouring PRs, and any upstream so
 - `from`: the references it covers, such as `["spec:1", "comment:2"]`.
 - `title`, `file`, `line`, `tag` (from `TAGS` in `report.py`), `evidence` (`[{"file", "line", "note"}]` at head, or `{"url", "note"}`), and `detail`: the full reasoning, which the report never shows.
 - `verdict`:
-  - `finding`, a change the PR needs: `why`, `reach` (`reachable` with `reach_path`, `edge-only`, or `hypothetical`), `belongs_in` (this PR, or the PR in the stack), and `fix` at the source of the problem: `{"kind": "direct", "text"}` or `{"kind": "redesign", "chosen", "rejected"}`. Add `reverses` when the fix undoes a recorded decision. When the claim holds against a shape that the ticket asked for and the diff introduces, use `redesign`, so the report puts it to the user.
+  - `finding`, a change the PR needs: `why`, `reach` (`reachable` with `reach_path`, `edge-only`, or `hypothetical`), `belongs_in` (this PR, or the PR in the stack), and `fix` at the source of the problem: `{"kind": "direct", "text"}` or `{"kind": "redesign", "chosen", "rejected"}`. Add `reverses` when the fix undoes a recorded decision. When the claim holds against a new file pattern, script or structure that the ticket asked for, use `redesign`, so the report puts it to the user.
   - `smaller`: `priority` (`required`, `should`, `nit`, `optional`) and `fix` as one direct instruction. A claim needing no change is `disproved`. A real bug that was there before the diff is `optional`.
   - `disproved`: the evidence disproves it. A ticket that asks for a shape is not evidence that the shape is right.
 
