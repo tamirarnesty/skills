@@ -17,4 +17,4 @@ Work the axes in order: Spec first, against `spec.md` line by line. Then Standar
 
 Write `axis-spec.json`, `axis-standards.json` and `axis-simplicity.json`, each as `{"status": "ran", "claims": [{"title", "tag", "file", "line", "body"}]}`. An axis with nothing to report still gets its file, with an empty claims list.
 
-Reply with one line per claim: axis, file, line, and the change you want.
+Reply with one line per claim: axis, file, line, and the change you want. Then one line per new script, parser, formatter, lint rule, config or manual setup step: what already does the job, or what you checked.

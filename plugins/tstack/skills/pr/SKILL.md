@@ -27,7 +27,7 @@ The reader is a reviewer who has not opened the diff yet. Each line gives them t
 
 ## Evidence
 
-<proof the change works>
+<link to the proof on the ticket, or the proof itself>
 
 ## Testing
 
@@ -66,6 +66,7 @@ The PR body is done when every placeholder holds a real value (a fetched ticket 
 
 Required. Give proof that the change works as intended.
 
+- **Where it goes:** with a ticket, post the proof as a comment there and link to that comment. With no ticket, or where the repo's own instructions say so, put the proof in this section. Upload images there, and keep them out of the commits.
 - For a visual change, give before and after screenshots or a recording.
 - Otherwise, give the observable result before and after, such as the response, log line, or rendered output. For a bug fix, name the test that failed before and passes now.
 
@@ -74,7 +75,7 @@ Required. Give proof that the change works as intended.
 Show what a reviewer does to see the change for themselves.
 
 - **The note:** how the behaviour looks or feels before this PR, then after it.
-- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before you write it.
+- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before you write it. One-time setup, such as creating a key, goes on the ticket, not in the README or here.
 
 ## Merge Danger
 

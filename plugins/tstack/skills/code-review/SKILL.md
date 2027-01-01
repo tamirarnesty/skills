@@ -10,7 +10,7 @@ Review the diff between the PR's head and a **fixed point** on four axes, each a
 
 - **Standards** ([`brief-standards.md`](brief-standards.md)): the repo's documented standards and the user's recorded preferences.
 - **Spec** ([`brief-spec.md`](brief-spec.md)): what the ticket asked.
-- **Simplicity** ([`brief-simplicity.md`](brief-simplicity.md)): the least code, in the most familiar shape, doing no wasted work.
+- **Simplicity** ([`brief-simplicity.md`](brief-simplicity.md)): the least code, in the most familiar shape, doing no wasted work, with a test on each new behaviour.
 - **Correctness** ([`brief-correctness.md`](brief-correctness.md)): inputs or states where the code does the wrong thing.
 
 Two reviewers cover the four axes. A **bug reviewer** takes Correctness. A **fit reviewer** takes Spec, Standards and Simplicity in one pass.
@@ -87,7 +87,7 @@ For each claim, read the code at head, the neighbouring PRs, and any upstream so
 - `verdict`:
   - `finding`, a change the PR needs: `why`, `reach` (`reachable` with `reach_path`, `edge-only`, or `hypothetical`), `belongs_in` (this PR, or the PR in the stack), and `fix` at the source of the problem: `{"kind": "direct", "text"}` or `{"kind": "redesign", "chosen", "rejected"}`. Add `reverses` when the fix undoes a recorded decision.
   - `smaller`: `priority` (`required`, `should`, `nit`, `optional`) and `fix` as one direct instruction. A claim needing no change is `disproved`. A real bug that was there before the diff is `optional`.
-  - `disproved`: the evidence disproves it.
+  - `disproved`: the evidence disproves it. A ticket that asks for a shape is not evidence that the shape is right.
 
 Keep every shown field short, and put code in backticks. `report.py` refuses more words than this: `title` 10, `why` 30, `reach_path` 12, an evidence `note` 15, a finding's `fix` 25, a smaller `fix` 20. Full reasoning goes in `detail`.
 
@@ -99,7 +99,7 @@ Send its output as your final message, unchanged.
 
 ## After the report
 
-This skill only reports. The session that wrote the code applies the fixes, in one batch, after the report: every `finding`, and each `smaller` claim marked `required` or `should`. It skips a fix that would change intended behaviour or reach well outside the diff, and says so. Then it reruns the checks.
+This skill only reports. The session that wrote the code applies the fixes, in one batch, after the report: every `finding`, and each `smaller` claim marked `required` or `should`. It skips a fix that would change intended behaviour or reach well outside the diff, and says so. When a claim questions a shape the ticket asked for, it asks the user, before the PR is marked ready, and keeps the shape until they answer. Then it reruns the checks.
 
 One review per head is enough. Review again only when a fix was a redesign. The second review's fixed point is the head the first one read, so it covers only what changed since.
 
