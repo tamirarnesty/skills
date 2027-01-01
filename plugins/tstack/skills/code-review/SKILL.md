@@ -99,7 +99,7 @@ Send its output as your final message, unchanged.
 
 ## After the report
 
-This skill only reports. The session that wrote the code applies the fixes, in one batch, after the report: every `finding`, and each `smaller` claim marked `required` or `should`. It skips a fix that would change intended behaviour or reach well outside the diff, and says so. A `redesign` is the user's call: it asks them before the PR is marked ready, and keeps the shape until they answer. Then it reruns the checks.
+This skill only reports. The session that wrote the code applies the fixes, in one batch, after the report: every `finding` with a `direct` fix, and each `smaller` claim marked `required` or `should`. It skips a fix that would change intended behaviour or reach well outside the diff, and says so. A `redesign` is the user's call: it asks them before the PR is marked ready, and keeps the shape until they answer. Then it reruns the checks.
 
 One review per head is enough. Review again only when a fix was a redesign. The second review's fixed point is the head the first one read, so it covers only what changed since.
 
