@@ -10,7 +10,7 @@ Carry the ticket to a pull request that is **ready to merge**: the checks pass o
 
 These steps are defaults. The repo's own instructions and the user's recorded preferences win over them. Find the tracker, the checks and the reviewers from the repo and the pull request.
 
-1. **Check the ticket.** Fetch it, state its title, and compare each claim it makes with today's code. Correct stale facts on the ticket and tell the user. With a spec and no ticket, check the spec the same way and tell the user what is stale. Before building, ask about any open decision, and any correction that changes the goal.
+1. **Check the ticket.** Fetch it, state its title, and compare each claim it makes with today's code. Correct stale facts on the ticket and tell the user. With a spec and no ticket, check the spec the same way and tell the user what is stale. When a decision is open, or a correction changes the goal, settle it with the user before building: use the `grilling` skill, and `domain-modeling` too when the answer changes a term or an architecture decision. With nothing open, go straight on.
 2. **Branch.** One ticket, one branch, one draft pull request, with a one-line body for now.
 3. **Look for what exists.** Before writing a script, parser, rule or manual step, look for the platform feature, framework feature or package that already does it.
 4. **Build.** Use the `tdd` skill where a test fits. Run single test files along the way, and the full suite once at the end.
