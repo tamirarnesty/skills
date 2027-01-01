@@ -1,11 +1,13 @@
 # Simplicity brief
 
-Find code a reviewer would ask to be simpler, and name the existing thing to use instead. When you suspect hand-rolled code or a new pattern, look for precedent in the dependency manifests, the org (`gh search code --owner <org> <term>`), the user's recorded decisions, and the framework.
+Find code a reviewer would ask to be simpler, and name the existing thing to use instead. A ticket that asks for a shape does not settle it.
 
-Make two passes before the list below:
+Make four passes before the list below:
 
 1. **Each new function, constant, type or component**: search the shared modules and the files next to the change for one that already does the job.
 2. **Each import added to code that runs in a browser or at startup**: open the imported module and read its own imports. Name anything heavy that comes along and is not needed there.
+3. **Each new script, parser, formatter, lint rule, config or manual setup step**: name the platform feature, framework feature or package that already does it. Look in the dependency manifests, the org (`gh search code --owner <org> <term>`), the user's recorded decisions, and the docs of the platform and framework. When nothing does, say in your reply what you checked.
+4. **Each new branch, special case and state**: find the test that fails when it breaks. Put every one without such a test in one `Untested` claim, each named. Leave out code the diff only moves, one-off scripts, internals, and anything whose only test would be a low-value one.
 
 - **Simpler shape**: a smaller or more direct shape does the same job, or the repo or org already has a pattern for it. Link the pattern.
 - **Reuse**: new code that repeats something this repo already has. Name the existing helper and its file.
@@ -21,4 +23,4 @@ Make two passes before the list below:
   - A long-lived object or closure that keeps large values alive.
 - **Wrong layer**: a rule enforced in one caller that belongs in the shared module, or a special case patched where the cause is elsewhere. Name the more general change.
 
-Tag each finding with its lens name in bold above.
+Tag each finding with its lens name in bold above, or `Untested` for the fourth pass.

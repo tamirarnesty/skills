@@ -21,7 +21,7 @@ TAGS = {
     "Standard", "Mysterious Name", "Duplicated Code", "Feature Envy", "Data Clumps",
     "Primitive Obsession", "Repeated Switches", "Shotgun Surgery", "Divergent Change",
     "Speculative Generality", "Message Chains", "Middle Man", "Refused Bequest",
-    "Simpler shape", "Reuse", "Redundant state", "Tangled code", "Hand-rolled", "Low-value test", "Comment", "Wasted work", "Wrong layer",
+    "Simpler shape", "Reuse", "Redundant state", "Tangled code", "Hand-rolled", "Low-value test", "Untested", "Comment", "Wasted work", "Wrong layer",
     "Bug",
 }
 PRIORITIES = ("required", "should", "nit", "optional")

@@ -50,6 +50,7 @@ CASES = {
     "title too long": ([claim(2, title="Scratch folder path is stored on the session though it derives from the PR key")], [NOT_READY, "title: 15 words, at most 10"]),
     "two-sentence why": ([claim(2, why="The export crashes on empty notebooks. It also logs nothing useful.")], [NOT_READY, "why: one sentence only"]),
     "tag outside the list": ([claim(2, tag="wrong: failure handling after forget")], [NOT_READY, "is not one of the tags"]),
+    "untested tag": ([claim(5, tag="Untested", fix={"kind": "direct", "text": "Add a test for the empty state."})], ["· Untested: add a test for the empty state."]),
     "no priority": ([claim(3, priority=None)], [NOT_READY, "priority must be one of"]),
     "no detail": ([claim(2, detail="")], [NOT_READY, "claims/2.json: no detail"]),
     "smaller fix that changes nothing": ([claim(5, fix={"kind": "direct", "text": "Leave as is; the name is fine."})], [NOT_READY, "changes nothing is disproved"]),

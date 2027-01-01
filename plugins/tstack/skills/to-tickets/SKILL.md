@@ -57,11 +57,18 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
 
+A ticket says what, not how. When one does pick a shape (a new file pattern, script, page or package), also show:
+
+- **Shape**: the file tree and a short sketch of one real case
+- **Weighed against**: the built-in or existing option
+- **Prevents**: the past problem it is meant to stop, checked against the code where that problem happened. When the shape does not touch that code, say so
+
 Ask the user:
 
 - Is the granularity right, or is it too coarse or too fine?
 - Are the blocking edges correct? Does each ticket depend only on tickets that gate it?
 - Should any tickets be merged or split further?
+- Is each shape right, or should the ticket leave it open?
 
 Iterate until the user approves the breakdown.
 
