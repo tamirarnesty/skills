@@ -14,7 +14,7 @@ Make three passes before the list below:
 - **Tangled code**: near-copies that differ in one value, deep nesting, or dead code the change leaves behind.
 - **Hand-rolled**: custom logic a dependency, org library, framework feature, or proven package already provides. Name it.
 - **Low-value test**: a test that stays green when the behaviour breaks: tautological, snapshot or contract tests of internals, tests of mocks, private imports, or "stays removed" checks.
-- **Untested**: a state or behaviour the diff adds that no test would catch breaking. Read the tests that reach it first, then name the state. Leave out one-off scripts, internals, and anything whose only test would be a low-value one.
+- **Untested**: a state or behaviour the diff adds, not one it only moves, that no test would catch breaking. Read the tests that reach it first, then name the state. Leave out one-off scripts, internals, and anything whose only test would be a low-value one.
 - **Comment**: an added or changed comment whose deletion loses nothing a reader needs. A comment that explains what code does points at a naming or structure fix.
 - **Wasted work**: work or weight nobody needs. Give the measured cost when a build or log shows it.
   - A repeated query, a result computed twice, or independent calls run one after another.
