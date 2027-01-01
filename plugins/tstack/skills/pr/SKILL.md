@@ -75,7 +75,7 @@ Required. Give proof that the change works as intended.
 Show what a reviewer does to see the change for themselves.
 
 - **The note:** how the behaviour looks or feels before this PR, then after it.
-- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before you write it. One-time setup, such as creating a key, goes on the ticket, not in the README or here.
+- **Steps:** numbered actions a reviewer performs, each with the exact URL, branch, or environment, and what to inspect. Confirm each step works before you write it. One-time setup, such as creating a key, goes on the ticket, or first in these steps when there is none. Keep it out of the README.
 
 ## Merge Danger
 
