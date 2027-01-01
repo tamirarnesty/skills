@@ -1,19 +1,21 @@
 ---
 name: implement
-description: "Implement a piece of work based on a spec or set of tickets."
-disable-model-invocation: true
+description: "Build a ticket, issue or spec and carry it to a pull request that is ready to merge. Use when the user asks to build, implement, or pick up a ticket, issue or spec."
 metadata:
   upstream: "mattpocock/skills@a496f55 skills/engineering/implement"
+  changes: "Carries the ticket through to merge-ready: audits it first, puts proof on it, and handles the automated reviews. Model-invoked."
 ---
 
-Implement the work that the user's spec or tickets describe.
+Carry the ticket to a pull request that is **ready to merge**: the checks pass on the latest commit, and every finding is fixed or answered. The user merges.
 
-If the user passes a ticket reference, fetch it from the issue tracker and state its title before you start. If the reference is ambiguous, ask.
+These steps are defaults. The repo's own instructions and the user's recorded preferences win over them. Find the tracker, the checks and the reviewers from the repo and the pull request.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams.
-
-Run typechecking and single test files regularly. Run the full test suite once at the end.
-
-When you finish, call the Skill tool with "code-review" to review the work.
-
-Commit your work to the current branch.
+1. **Check the ticket.** Fetch it, state its title, and compare each claim it makes with today's code. Correct stale facts on the ticket and tell the user. Before building, ask about any open decision, and any correction that changes the goal.
+2. **Branch.** One ticket, one branch, one draft pull request. Write its body with the `pr` skill.
+3. **Look for what exists.** Before writing a script, parser, rule or manual step, look for the platform feature, framework feature or package that already does it.
+4. **Build.** Use the `tdd` skill where a test fits. Run single test files along the way, and the full suite once at the end.
+5. **Review once** with the `code-review` skill. Fix in one batch and rerun the checks. Review again only after a redesign. For docs, copy, config or a mechanical rename, run the checks alone.
+6. **Show the proof** on the ticket, then mark the pull request ready.
+7. **Stay for the automated reviews.** They start by themselves soon after the pull request opens or is marked ready, and handling them is part of the job, so go ahead without asking. A response can be comments, a review, a check, or an edit to the description: look at all four. When none has come by the time the checks finish, say so and carry on.
+8. **Judge each comment** against the code and the ticket. Fix the valid ones in one push, answer the rest, and raise with the user what needs their opinion. After a push, ask for one re-review, in the way that reviewer accepts. Any further pass needs the user's yes.
+9. **Hand over** when it is ready to merge, and tell the user.
